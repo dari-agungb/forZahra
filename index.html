@@ -139,7 +139,7 @@
     </button>
   </div>
 
-  <!-- FASE 2: TEKS UCAPAN MINIMALIS + TOMBOL WHATSAPP -->
+  <!-- FASE 2: TEKS UCAPAN MINIMALIS (pointer-events-none agar klik langit tetap bekerja) -->
   <div
     id="messageOverlay"
     class="pointer-events-none fixed inset-x-0 top-[15%] sm:top-[17%] z-10 flex flex-col items-center justify-center px-6 text-center"
@@ -157,21 +157,6 @@
       <span class="msg-line block opacity-0 translate-y-2 fade-line">Glad I got to know you this year</span>
       <span class="msg-line block opacity-0 translate-y-2 fade-line">Hope this year treats you well!</span>
     </h2>
-
-    <!-- Tombol Kirim WhatsApp (muncul setelah kalimat utama selesai muncul) -->
-    <a
-      id="whatsappReplyBtn"
-      href="#"
-      target="_blank"
-      rel="noopener noreferrer"
-      class="pointer-events-auto mt-5 inline-flex items-center gap-2 px-5 py-2 rounded-full text-[11px] sm:text-xs tracking-[0.14em] uppercase glass-teal text-[#d8ece8] hover:text-white hover:bg-[#1c4449]/85 border border-[#9ec4bc]/35 opacity-0 translate-y-2 fade-line"
-      style="visibility: hidden;"
-    >
-      <svg class="w-3.5 h-3.5 text-[#8ef0e0]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2zm5.76 14.03c-.24.68-1.4 1.3-1.93 1.38-.5.08-1.13.11-1.83-.11-.42-.13-.96-.31-1.66-.61-2.92-1.26-4.83-4.2-4.97-4.4-.15-.2-1.19-1.58-1.19-3.01 0-1.43.75-2.14 1.02-2.43.27-.29.59-.36.79-.36.2 0 .4 0 .57.01.18.01.43-.07.67.51.24.59.83 2.03.9 2.18.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.17-.31.39-.45.52-.15.15-.3.31-.13.6.17.29.76 1.25 1.63 2.02 1.12 1 2.06 1.31 2.35 1.46.29.15.46.12.63-.07.17-.2.73-.85.92-1.14.2-.29.39-.24.66-.15.27.1 1.71.81 2.01.95.29.15.49.22.56.34.07.12.07.7-.17 1.38z" />
-      </svg>
-      <span>Kirim Balasan via WhatsApp</span>
-    </a>
   </div>
 
   <!-- KONTROL POJOK KANAN ATAS (Audio & Pengaturan) -->
@@ -298,8 +283,6 @@
        * 1. REFERENSI DOM & VARIABEL UTAMA
        * ================================================================
        */
-      const WHATSAPP_NUMBER = '6283829946361';
-
       const canvas = document.getElementById('sceneCanvas');
       const ctx = canvas.getContext('2d');
 
@@ -315,7 +298,6 @@
 
       const displaySubtitle = document.getElementById('displaySubtitle');
       const displayMessage = document.getElementById('displayMessage');
-      const whatsappReplyBtn = document.getElementById('whatsappReplyBtn');
 
       const topControls = document.getElementById('topControls');
       const audioToggleBtn = document.getElementById('audioToggleBtn');
@@ -381,7 +363,7 @@
 
       /**
        * ================================================================
-       * 3. GEOMETRI LATAR (BINTANG, KOTA KELAP-KELIP, PEPOHONAN, AWAN)
+       * 3. GEOMETRI LATAR (BINTANG, KOTA, PEPOHONAN, AWAN)
        * ================================================================
        */
       const stars = [];
@@ -413,13 +395,13 @@
 
           for (let r = 1; r < rows; r++) {
             for (let c = 0; c < cols; c++) {
-              if (Math.random() < 0.34) {
+              if (Math.random() < 0.28) {
                 windows.push({
                   rx: c * 6 + 3,
                   ry: r * 8 + 3,
-                  phase: Math.random() * Math.PI * 2,
-                  speed: 0.0018 + Math.random() * 0.0032,
-                  baseAlpha: 0.35 + Math.random() * 0.45
+                  color: Math.random() < 0.65
+                    ? 'rgba(245, 224, 172, 0.55)'
+                    : 'rgba(176, 226, 220, 0.42)'
                 });
               }
             }
@@ -501,12 +483,12 @@
        * ================================================================
        */
       const FIREWORK_PALETTES = [
-        ['#8ef0e0', '#4fc4b4', '#dcfaf5'],
-        ['#c9b3eb', '#9b7fd1', '#efe8fa'],
-        ['#f7d996', '#e8ba68', '#fff4d6'],
-        ['#f5a4a0', '#de7878', '#fce4e2'],
-        ['#f2f6f8', '#cbdce2', '#ffffff'],
-        ['#94d8f7', '#5eb8e0', '#e3f5fd']
+        ['#8ef0e0', '#4fc4b4', '#dcfaf5'], // Teal
+        ['#c9b3eb', '#9b7fd1', '#efe8fa'], // Ungu Lavender
+        ['#f7d996', '#e8ba68', '#fff4d6'], // Emas Hangat
+        ['#f5a4a0', '#de7878', '#fce4e2'], // Peach / Coral
+        ['#f2f6f8', '#cbdce2', '#ffffff'], // Putih Perak
+        ['#94d8f7', '#5eb8e0', '#e3f5fd']  // Biru Langit
       ];
 
       const HANABI_TYPES = ['chrysanthemum', 'peony', 'willow', 'multiring'];
@@ -830,20 +812,16 @@
 
       /**
        * ================================================================
-       * 6. SILUET KOTA KELAP-KELIP, PEPOHONAN & AIR SUNGAI TENANG
+       * 6. SILUET KOTA, PEPOHONAN & ELEMEN BERGERAK #3: AIR SUNGAI TENANG
        * ================================================================
        */
       function drawCityAndTrees() {
-        const nowTime = performance.now();
-
         for (const b of cityBuildings) {
           ctx.fillStyle = '#0e2024';
           ctx.fillRect(b.x, horizonY - b.h + 24, b.w, b.h + (riverTopY - horizonY));
 
           for (const win of b.windows) {
-            const twinkle = 0.52 + 0.48 * Math.sin(nowTime * win.speed + win.phase);
-            const alpha = Math.max(0.08, Math.min(0.95, win.baseAlpha * twinkle));
-            ctx.fillStyle = `rgba(255, 218, 128, ${alpha.toFixed(3)})`;
+            ctx.fillStyle = win.color;
             ctx.fillRect(b.x + win.rx, horizonY - b.h + 24 + win.ry, 2.2, 3);
           }
         }
@@ -900,9 +878,7 @@
 
       /**
        * ================================================================
-       * 7. DUA KARAKTER ANIME SALING BERPEGANGAN TANGAN
-       *    - Kiri: gadis berambut cokelat, gaun kuning lembut
-       *    - Kanan: pria berambut hitam, kemeja putih & celana abu-abu
+       * 7. SILUET DUA KARAKTER ANIME DI TEPI SUNGAI
        * ================================================================
        */
       function drawCharacters() {
@@ -912,95 +888,47 @@
 
         ctx.save();
 
-        const lx = centerX - 28 * scale;
-        const rx = centerX + 34 * scale;
-
-        // --- GADIS (KIRI): gaun kuning & rambut cokelat ---
-        // Rok/gaun kuning
-        ctx.fillStyle = '#e2be52';
+        // Karakter kiri
+        const lx = centerX - 42 * scale;
+        ctx.fillStyle = '#091417';
         ctx.beginPath();
-        ctx.moveTo(lx - 22 * scale, baseY);
-        ctx.lineTo(lx - 10 * scale, baseY - 68 * scale);
-        ctx.lineTo(lx + 11 * scale, baseY - 68 * scale);
-        ctx.lineTo(lx + 24 * scale, baseY);
+        ctx.moveTo(lx - 13 * scale, baseY);
+        ctx.lineTo(lx - 11 * scale, baseY - 82 * scale);
+        ctx.quadraticCurveTo(lx, baseY - 94 * scale, lx + 11 * scale, baseY - 82 * scale);
+        ctx.lineTo(lx + 14 * scale, baseY);
         ctx.closePath();
         ctx.fill();
 
-        // Bagian atas gaun kuning
-        ctx.fillStyle = '#edd072';
+        ctx.fillStyle = '#472d34';
         ctx.beginPath();
-        ctx.moveTo(lx - 10 * scale, baseY - 68 * scale);
-        ctx.quadraticCurveTo(lx, baseY - 94 * scale, lx + 11 * scale, baseY - 68 * scale);
+        ctx.arc(lx, baseY - 102 * scale, 12.5 * scale, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#754b56';
+        ctx.beginPath();
+        ctx.arc(lx, baseY - 105 * scale, 10 * scale, Math.PI, Math.PI * 2);
+        ctx.fill();
+
+        // Karakter kanan
+        const rx = centerX + 46 * scale;
+        ctx.fillStyle = '#081114';
+        ctx.fillRect(rx - 12 * scale, baseY - 46 * scale, 24 * scale, 46 * scale);
+        ctx.beginPath();
+        ctx.moveTo(rx - 16 * scale, baseY - 46 * scale);
+        ctx.lineTo(rx - 19 * scale, baseY - 98 * scale);
+        ctx.quadraticCurveTo(rx, baseY - 112 * scale, rx + 19 * scale, baseY - 98 * scale);
+        ctx.lineTo(rx + 16 * scale, baseY - 46 * scale);
         ctx.closePath();
         ctx.fill();
 
-        // Rambut cokelat panjang di belakang
-        ctx.fillStyle = '#6b442a';
+        ctx.strokeStyle = 'rgba(130, 175, 178, 0.16)';
+        ctx.lineWidth = 1.2 * scale;
         ctx.beginPath();
-        ctx.ellipse(lx, baseY - 100 * scale, 15.5 * scale, 19 * scale, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Kepala / siluet wajah gadis
-        ctx.fillStyle = '#cfa284';
-        ctx.beginPath();
-        ctx.arc(lx, baseY - 103 * scale, 11.5 * scale, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Poni & mahkota rambut cokelat
-        ctx.fillStyle = '#7d5033';
-        ctx.beginPath();
-        ctx.arc(lx, baseY - 106 * scale, 12 * scale, Math.PI * 0.92, Math.PI * 2.08);
-        ctx.fill();
-
-        // Lengan kanan gadis menjulur ke arah pria
-        ctx.strokeStyle = '#edd072';
-        ctx.lineWidth = 6 * scale;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(lx + 8 * scale, baseY - 82 * scale);
-        ctx.lineTo(centerX + 3 * scale, baseY - 65 * scale);
+        ctx.arc(rx, baseY - 82 * scale, 5 * scale, 0, Math.PI * 2);
         ctx.stroke();
 
-        // --- PRIA (KANAN): kemeja putih, celana abu-abu & rambut hitam ---
-        // Celana abu-abu (dua kaki)
-        ctx.fillStyle = '#5c666e';
-        ctx.fillRect(rx - 13 * scale, baseY - 52 * scale, 11 * scale, 52 * scale);
-        ctx.fillRect(rx + 2 * scale, baseY - 52 * scale, 11 * scale, 52 * scale);
-
-        // Kemeja kantor putih
-        ctx.fillStyle = '#e7eef0';
+        ctx.fillStyle = '#091215';
         ctx.beginPath();
-        ctx.moveTo(rx - 15 * scale, baseY - 52 * scale);
-        ctx.lineTo(rx - 17 * scale, baseY - 103 * scale);
-        ctx.quadraticCurveTo(rx, baseY - 112 * scale, rx + 17 * scale, baseY - 103 * scale);
-        ctx.lineTo(rx + 15 * scale, baseY - 52 * scale);
-        ctx.closePath();
-        ctx.fill();
-
-        // Lengan kiri pria menjulur ke arah gadis
-        ctx.strokeStyle = '#e7eef0';
-        ctx.lineWidth = 7 * scale;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(rx - 13 * scale, baseY - 96 * scale);
-        ctx.lineTo(centerX + 4 * scale, baseY - 66 * scale);
-        ctx.stroke();
-
-        // Kepala & rambut hitam pria
-        ctx.fillStyle = '#c49b7e';
-        ctx.beginPath();
-        ctx.arc(rx, baseY - 122 * scale, 12 * scale, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = '#182327';
-        ctx.beginPath();
-        ctx.arc(rx, baseY - 125 * scale, 12.8 * scale, Math.PI * 0.9, Math.PI * 2.1);
-        ctx.fill();
-
-        // --- TANGAN SALING BERPEGANGAN ---
-        ctx.fillStyle = '#d3a78a';
-        ctx.beginPath();
-        ctx.arc(centerX + 3.5 * scale, baseY - 65.5 * scale, 4.8 * scale, 0, Math.PI * 2);
+        ctx.arc(rx, baseY - 120 * scale, 13 * scale, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.restore();
@@ -1044,19 +972,9 @@
 
       /**
        * ================================================================
-       * 9. LOGIKA TEKS UCAPAN BERTAHAP & TOMBOL WHATSAPP
+       * 9. LOGIKA TEKS UCAPAN BERTAHAP (STAGGERED FADE-IN)
        * ================================================================
        */
-      function updateWhatsAppLink() {
-        const sub = (inputSubtitle.value || '').trim();
-        const msg = (inputMessage.value || '').replace(/\\n/g, '\n').trim();
-        const combined = [sub, msg].filter(Boolean).join('\n');
-        const text = combined
-          ? `${combined}\n\nHappy New Year!`
-          : 'Happy New Year!';
-        whatsappReplyBtn.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
-      }
-
       function renderMessageLines(text) {
         const raw = (text || ' ').replace(/\\n/g, '\n');
         const lines = raw.split('\n').map((l) => l.trim()).filter((l) => l.length > 0);
@@ -1069,7 +987,6 @@
           span.textContent = line;
           displayMessage.appendChild(span);
         });
-        updateWhatsAppLink();
       }
 
       function hideMessageInstant() {
@@ -1081,9 +998,6 @@
           span.style.opacity = '0';
           span.style.transform = 'translateY(8px)';
         });
-        whatsappReplyBtn.style.opacity = '0';
-        whatsappReplyBtn.style.transform = 'translateY(8px)';
-        whatsappReplyBtn.style.visibility = 'hidden';
       }
 
       function revealMessageStaggered() {
@@ -1106,16 +1020,6 @@
             span.style.transform = 'translateY(0)';
           }, 2100 + index * 1300));
         });
-
-        // 3. Tombol WhatsApp muncul setelah kalimat utama selesai tampil
-        const whatsappDelay = 2100 + lineSpans.length * 1300 + 1200;
-        messageTimers.push(setTimeout(() => {
-          if (!isShowActive) return;
-          updateWhatsAppLink();
-          whatsappReplyBtn.style.visibility = 'visible';
-          whatsappReplyBtn.style.opacity = '1';
-          whatsappReplyBtn.style.transform = 'translateY(0)';
-        }, whatsappDelay));
       }
 
       /**
@@ -1127,7 +1031,7 @@
       let uploadedAudioUrl = null;
       let audioCtx = null;
       let chimeInterval = null;
-      let hasCustomAudio = true;
+      let hasCustomAudio = true; // default langsung memakai web.mp3
       let isAudioPlaying = false;
       const MELODY_NOTES = [261.63, 329.63, 392.00, 493.88, 392.00, 329.63, 293.66, 349.23];
       let melodyStep = 0;
@@ -1206,6 +1110,7 @@
                   updateAudioIcons();
                 })
                 .catch(() => {
+                  // Jika file gagal dimuat atau diblokir autoplay, gunakan chime lembut sebagai cadangan
                   startFallbackChime();
                   isAudioPlaying = true;
                   updateAudioIcons();
@@ -1347,7 +1252,6 @@
 
       inputSubtitle.addEventListener('input', (e) => {
         displaySubtitle.textContent = e.target.value || ' ';
-        updateWhatsAppLink();
       });
 
       inputMessage.addEventListener('input', (e) => {
