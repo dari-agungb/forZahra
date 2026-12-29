@@ -198,7 +198,7 @@
   <!-- PANEL PENGATURAN KUSTOM -->
   <div
     id="settingsPanel"
-    class="hidden fixed top-16 right-4 z-40 w-[90vw] max-w-xs glass-panel rounded-2xl p-5 shadow-2xl text-sm text-[#d8ece8]"
+    class="hidden fixed top-16 right-4 z-40 w-[90vw] max-w-xs max-h-[82vh] overflow-y-auto glass-panel rounded-2xl p-5 shadow-2xl text-sm text-[#d8ece8]"
   >
     <div class="flex items-center justify-between mb-4">
       <h3 class="text-xs tracking-[0.2em] uppercase text-[#9ec4bc]">Kustomisasi</h3>
@@ -225,6 +225,49 @@
         value="Glad I got to know you this year\nHope this year treats you well!"
         class="w-full rounded-xl bg-[#0b1d22]/90 border border-[#9ec4bc]/25 px-3 py-2 text-xs text-[#e8f5f2] focus:outline-none focus:border-[#7cc4b8]"
       />
+    </div>
+
+    <!-- Kirim ke WhatsApp -->
+    <div class="mb-4 pt-3 border-t border-[#9ec4bc]/15">
+      <div class="flex items-center justify-between mb-1">
+        <label for="inputWaNumber" class="block text-[11px] text-[#9ec4bc]/80">Nomor WhatsApp Tujuan</label>
+        <button id="syncWaFromMessageBtn" type="button" class="text-[10px] text-[#7cc4b8] hover:underline cursor-pointer">
+          Ambil dari teks
+        </button>
+      </div>
+      <input
+        id="inputWaNumber"
+        type="text"
+        value="6283829946361"
+        class="w-full rounded-xl bg-[#0b1d22]/90 border border-[#9ec4bc]/25 px-3 py-2 text-xs text-[#e8f5f2] tabular-nums focus:outline-none focus:border-[#7cc4b8] mb-2.5"
+      />
+
+      <label for="inputWaMessage" class="block text-[11px] text-[#9ec4bc]/80 mb-1">Pesan untuk Link WhatsApp</label>
+      <textarea
+        id="inputWaMessage"
+        rows="3"
+        class="w-full rounded-xl bg-[#0b1d22]/90 border border-[#9ec4bc]/25 px-3 py-2 text-xs text-[#e8f5f2] leading-relaxed focus:outline-none focus:border-[#7cc4b8] resize-none"
+      >Happy New Year, Zahra! Glad I got to know you this year — Hope this year treats you well!</textarea>
+
+      <div class="flex items-center gap-2 mt-2.5">
+        <a
+          id="sendWaLink"
+          href="https://wa.me/6283829946361"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="flex-1 text-center py-2 rounded-xl text-[11px] tracking-[0.1em] uppercase font-medium bg-[#25635d] hover:bg-[#2f7a73] text-[#eef9f7] transition"
+        >
+          Kirim ke WA
+        </a>
+        <button
+          id="copyWaTextBtn"
+          type="button"
+          class="px-3 py-2 rounded-xl text-[11px] bg-[#1c4449] hover:bg-[#275c63] text-[#d8ece8] transition cursor-pointer"
+        >
+          Salin
+        </button>
+      </div>
+      <p id="waStatusText" class="text-[10px] text-[#9ec4bc]/65 mt-1.5">Link otomatis menyertakan halaman ini.</p>
     </div>
 
     <!-- Unggah Lagu -->
@@ -309,6 +352,12 @@
       const settingsPanel = document.getElementById('settingsPanel');
       const inputSubtitle = document.getElementById('inputSubtitle');
       const inputMessage = document.getElementById('inputMessage');
+      const inputWaNumber = document.getElementById('inputWaNumber');
+      const inputWaMessage = document.getElementById('inputWaMessage');
+      const syncWaFromMessageBtn = document.getElementById('syncWaFromMessageBtn');
+      const sendWaLink = document.getElementById('sendWaLink');
+      const copyWaTextBtn = document.getElementById('copyWaTextBtn');
+      const waStatusText = document.getElementById('waStatusText');
       const audioFileInput = document.getElementById('audioFileInput');
       const audioStatusText = document.getElementById('audioStatusText');
       const resetAudioBtn = document.getElementById('resetAudioBtn');
@@ -339,7 +388,7 @@
 
       /**
        * ================================================================
-       * 2. HELPER WARNA & TIMEOUT
+       * 2. HELPER WARNA, TIMEOUT & WHATSAPP
        * ================================================================
        */
       function hexToRgba(hex, alpha) {
@@ -359,6 +408,34 @@
       function clearAllPendingTimeouts() {
         pendingTimeouts.forEach((id) => clearTimeout(id));
         pendingTimeouts = [];
+      }
+
+      function sanitizeWaPhone(raw) {
+        const digits = (raw || '').replace(/\D/g, '');
+        if (!digits) return '6283829946361';
+        if (digits.startsWith('0')) return '62' + digits.slice(1);
+        return digits;
+      }
+
+      function getShareUrl() {
+        const current = window.location.href;
+        if (current.startsWith('http://') || current.startsWith('https://')) {
+          return current;
+        }
+        return 'https://dari-agungb.github.io/forZahra/';
+      }
+
+      function buildComposedWaText() {
+        const msg = (inputWaMessage.value || '').trim();
+        const url = getShareUrl();
+        return msg ? `${msg}\n${url}` : url;
+      }
+
+      function updateWaLink() {
+        const phone = sanitizeWaPhone(inputWaNumber.value);
+        const text = buildComposedWaText();
+        sendWaLink.href = `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+        waStatusText.textContent = `Tujuan: +${phone} · Link otomatis disertakan.`;
       }
 
       /**
@@ -393,7 +470,7 @@
           const cols = Math.floor(bw / 6);
           const rows = Math.floor(bh / 8);
 
-                    for (let r = 1; r < rows; r++) {
+          for (let r = 1; r < rows; r++) {
             for (let c = 0; c < cols; c++) {
               if (Math.random() < 0.34) {
                 windows.push({
@@ -486,12 +563,12 @@
        * ================================================================
        */
       const FIREWORK_PALETTES = [
-        ['#8ef0e0', '#4fc4b4', '#dcfaf5'], // Teal
-        ['#c9b3eb', '#9b7fd1', '#efe8fa'], // Ungu Lavender
-        ['#f7d996', '#e8ba68', '#fff4d6'], // Emas Hangat
-        ['#f5a4a0', '#de7878', '#fce4e2'], // Peach / Coral
-        ['#f2f6f8', '#cbdce2', '#ffffff'], // Putih Perak
-        ['#94d8f7', '#5eb8e0', '#e3f5fd']  // Biru Langit
+        ['#8ef0e0', '#4fc4b4', '#dcfaf5'],
+        ['#c9b3eb', '#9b7fd1', '#efe8fa'],
+        ['#f7d996', '#e8ba68', '#fff4d6'],
+        ['#f5a4a0', '#de7878', '#fce4e2'],
+        ['#f2f6f8', '#cbdce2', '#ffffff'],
+        ['#94d8f7', '#5eb8e0', '#e3f5fd']
       ];
 
       const HANABI_TYPES = ['chrysanthemum', 'peony', 'willow', 'multiring'];
@@ -818,7 +895,7 @@
        * 6. SILUET KOTA, PEPOHONAN & ELEMEN BERGERAK #3: AIR SUNGAI TENANG
        * ================================================================
        */
-            function drawCityAndTrees() {
+      function drawCityAndTrees() {
         const nowTime = performance.now();
 
         for (const b of cityBuildings) {
@@ -826,15 +903,12 @@
           ctx.fillRect(b.x, horizonY - b.h + 24, b.w, b.h + (riverTopY - horizonY));
 
           for (const win of b.windows) {
-            // Efek kelap-kelip lembut (naik-turun halus, tidak mengagetkan)
             const wave = Math.sin(nowTime * win.twinkleSpeed + win.twinkleOffset);
             const alpha = Math.max(0.08, Math.min(0.95, win.baseAlpha + wave * 0.28));
 
-            // Pendar cahaya kuning hangat tipis di sekitar jendela
             ctx.fillStyle = `rgba(${win.r}, ${win.g}, ${win.b}, ${alpha * 0.28})`;
             ctx.fillRect(b.x + win.rx - 1, horizonY - b.h + 24 + win.ry - 1, 4.2, 5);
 
-            // Inti lampu jendela
             ctx.fillStyle = `rgba(${win.r}, ${win.g}, ${win.b}, ${alpha})`;
             ctx.fillRect(b.x + win.rx, horizonY - b.h + 24 + win.ry, 2.2, 3);
           }
@@ -902,7 +976,6 @@
 
         ctx.save();
 
-        // Karakter kiri
         const lx = centerX - 42 * scale;
         ctx.fillStyle = '#091417';
         ctx.beginPath();
@@ -922,7 +995,6 @@
         ctx.arc(lx, baseY - 105 * scale, 10 * scale, Math.PI, Math.PI * 2);
         ctx.fill();
 
-        // Karakter kanan
         const rx = centerX + 46 * scale;
         ctx.fillStyle = '#081114';
         ctx.fillRect(rx - 12 * scale, baseY - 46 * scale, 24 * scale, 46 * scale);
@@ -1018,14 +1090,12 @@
         hideMessageInstant();
         renderMessageLines(inputMessage.value);
 
-        // 1. Subjudul muncul perlahan lebih dulu
         messageTimers.push(setTimeout(() => {
           if (!isShowActive) return;
           displaySubtitle.style.opacity = '1';
           displaySubtitle.style.transform = 'translateY(0)';
         }, 700));
 
-        // 2. Kalimat utama muncul per baris satu per satu
         const lineSpans = displayMessage.querySelectorAll('.msg-line');
         lineSpans.forEach((span, index) => {
           messageTimers.push(setTimeout(() => {
@@ -1045,7 +1115,7 @@
       let uploadedAudioUrl = null;
       let audioCtx = null;
       let chimeInterval = null;
-      let hasCustomAudio = true; // default langsung memakai web.mp3
+      let hasCustomAudio = true;
       let isAudioPlaying = false;
       const MELODY_NOTES = [261.63, 329.63, 392.00, 493.88, 392.00, 329.63, 293.66, 349.23];
       let melodyStep = 0;
@@ -1124,7 +1194,6 @@
                   updateAudioIcons();
                 })
                 .catch(() => {
-                  // Jika file gagal dimuat atau diblokir autoplay, gunakan chime lembut sebagai cadangan
                   startFallbackChime();
                   isAudioPlaying = true;
                   updateAudioIcons();
@@ -1236,7 +1305,7 @@
 
       /**
        * ================================================================
-       * 12. EVENT LISTENERS (TOMBOL & PENGATURAN)
+       * 12. EVENT LISTENERS (TOMBOL, PENGATURAN & WHATSAPP)
        * ================================================================
        */
       previewUnlockBtn.addEventListener('click', (e) => {
@@ -1257,6 +1326,7 @@
       });
 
       settingsBtn.addEventListener('click', () => {
+        updateWaLink();
         settingsPanel.classList.toggle('hidden');
       });
 
@@ -1274,6 +1344,28 @@
           displayMessage.querySelectorAll('.msg-line').forEach((span) => {
             span.style.opacity = '1';
             span.style.transform = 'translateY(0)';
+          });
+        }
+      });
+
+      inputWaNumber.addEventListener('input', updateWaLink);
+      inputWaMessage.addEventListener('input', updateWaLink);
+
+      syncWaFromMessageBtn.addEventListener('click', () => {
+        const sub = (inputSubtitle.value || '').trim();
+        const main = (inputMessage.value || '').replace(/\\n/g, ' ').trim();
+        inputWaMessage.value = [sub, main].filter(Boolean).join(' — ');
+        updateWaLink();
+        waStatusText.textContent = 'Pesan disinkronkan dari Subjudul & Kalimat Utama.';
+      });
+
+      copyWaTextBtn.addEventListener('click', () => {
+        const text = buildComposedWaText();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => {
+            waStatusText.textContent = 'Pesan & link berhasil disalin.';
+          }).catch(() => {
+            waStatusText.textContent = 'Gagal menyalin otomatis.';
           });
         }
       });
@@ -1349,6 +1441,7 @@
        */
       resize();
       renderMessageLines(inputMessage.value);
+      updateWaLink();
       updateCountdown();
       setInterval(updateCountdown, 1000);
       render();
