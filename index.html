@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Just for you, Eunola Girl</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Minimalis -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=Plus+Jakarta+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0b1d22;
+      color: #d8ece8;
+      font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Glassmorphism halus senada dengan palet deep teal */
+    .glass-teal {
+      background: rgba(11, 29, 34, 0.62);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(216, 236, 232, 0.14);
+    }
+
+    .glass-panel {
+      background: rgba(11, 29, 34, 0.88);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(216, 236, 232, 0.18);
+    }
+
+    /* Transisi lembut untuk teks dan layar */
+    .fade-screen {
+      transition: opacity 1.1s ease, visibility 1.1s ease;
+    }
+
+    .fade-line {
+      transition: opacity 1.5s ease, transform 1.5s ease;
+    }
+
+    .message-glow {
+      text-shadow: 0 2px 20px rgba(146, 214, 206, 0.28);
+    }
+
+    input[type="range"] {
+      accent-color: #7cc4b8;
+    }
+  </style>
+</head>
+<body class="relative w-full h-full">
+
+  <!-- CANVAS ADEGAN ANIME HANABI MATSURI -->
+  <canvas id="sceneCanvas" class="fixed inset-0 z-0"></canvas>
+
+  <!-- LAPISAN FOTO LATAR KUSTOM (opsional, pointer-events-none agar tidak menghalangi klik) -->
+  <img
+    id="customBgOverlay"
+    alt="Latar Kustom"
+    class="hidden pointer-events-none fixed inset-0 w-full h-full object-cover z-[1]"
+    style="opacity: 0.42; mix-blend-mode: screen;"
+  />
+
+  <!-- FASE 1: HALAMAN HITUNG MUNDUR (COUNTDOWN) -->
+  <div
+    id="countdownScreen"
+    class="fixed inset-0 z-30 flex flex-col items-center justify-center px-6 text-center fade-screen"
+    style="background: radial-gradient(circle at 50% 42%, rgba(28, 68, 73, 0.90) 0%, rgba(18, 45, 51, 0.95) 55%, rgba(11, 29, 34, 0.99) 100%); pointer-events: auto;"
+  >
+    <p id="targetYearLabel" class="text-[11px] sm:text-xs tracking-[0.28em] uppercase text-[#9ec4bc]/85 mb-3 font-light">
+      Menuju 1 Januari 2027 · 00:00
+    </p>
+
+    <h1 class="text-lg sm:text-2xl font-light tracking-wide text-[#e4f2ef] mb-8">
+      Menunggu Tahun Baru
+    </h1>
+
+    <!-- Grid Hitung Mundur -->
+    <div class="grid grid-cols-4 gap-2.5 sm:gap-5 mb-9 max-w-md w-full">
+      <div class="glass-teal rounded-2xl py-4 px-2 sm:py-5">
+        <div id="cdDays" class="text-2xl sm:text-4xl font-light tabular-nums text-[#e8f5f2]">00</div>
+        <div class="text-[10px] sm:text-xs tracking-[0.18em] uppercase text-[#9ec4bc]/75 mt-1">Hari</div>
+      </div>
+      <div class="glass-teal rounded-2xl py-4 px-2 sm:py-5">
+        <div id="cdHours" class="text-2xl sm:text-4xl font-light tabular-nums text-[#e8f5f2]">00</div>
+        <div class="text-[10px] sm:text-xs tracking-[0.18em] uppercase text-[#9ec4bc]/75 mt-1">Jam</div>
+      </div>
+      <div class="glass-teal rounded-2xl py-4 px-2 sm:py-5">
+        <div id="cdMinutes" class="text-2xl sm:text-4xl font-light tabular-nums text-[#e8f5f2]">00</div>
+        <div class="text-[10px] sm:text-xs tracking-[0.18em] uppercase text-[#9ec4bc]/75 mt-1">Menit</div>
+      </div>
+      <div class="glass-teal rounded-2xl py-4 px-2 sm:py-5">
+        <div id="cdSeconds" class="text-2xl sm:text-4xl font-light tabular-nums text-[#e8f5f2]">00</div>
+        <div class="text-[10px] sm:text-xs tracking-[0.18em] uppercase text-[#9ec4bc]/75 mt-1">Detik</div>
+      </div>
+    </div>
+
+    <!-- Tombol Utama Masuk (muncul otomatis tepat pukul 00:00) -->
+    <button
+      id="enterBtn"
+      type="button"
+      class="hidden relative z-40 px-9 py-3 rounded-full text-xs sm:text-sm tracking-[0.2em] uppercase font-medium text-[#0b1d22] bg-[#d8ece8] hover:bg-[#eff8f6] active:scale-95 transition-all duration-300 shadow-lg shadow-black/30 cursor-pointer"
+      style="pointer-events: auto;"
+    >
+      Masuk ke Festival
+    </button>
+
+    <p id="lockNote" class="text-xs text-[#9ec4bc]/70 mt-4 font-light max-w-xs leading-relaxed">
+      Program ini terbuka otomatis tepat pada pukul 00:00 tanggal 1 Januari.
+    </p>
+
+    <!-- Tombol Preview / Buka Sekarang (selalu aktif & mudah diklik) -->
+    <button
+      id="previewUnlockBtn"
+      type="button"
+      class="relative z-40 mt-7 px-6 py-2.5 rounded-full text-[11px] sm:text-xs tracking-[0.16em] uppercase text-[#d8ece8] bg-[#1c4449]/75 hover:bg-[#275c63] border border-[#9ec4bc]/35 hover:border-[#d8ece8]/60 active:scale-95 transition-all duration-300 shadow-md cursor-pointer"
+      style="pointer-events: auto;"
+    >
+      Preview / Buka Sekarang
+    </button>
+  </div>
+
+  <!-- FASE 2: TEKS UCAPAN MINIMALIS (pointer-events-none agar klik langit tetap bekerja) -->
+  <div
+    id="messageOverlay"
+    class="pointer-events-none fixed inset-x-0 top-[15%] sm:top-[17%] z-10 flex flex-col items-center justify-center px-6 text-center"
+  >
+    <p
+      id="displaySubtitle"
+      class="text-[10px] sm:text-[11px] tracking-[0.34em] uppercase text-[#b9dcd5]/80 mb-2.5 font-light opacity-0 translate-y-2 fade-line"
+    >
+      Happy New Year
+    </p>
+    <h2
+      id="displayMessage"
+      class="text-[18px] sm:text-[24px] md:text-[28px] font-light tracking-wide text-[#e2f2ee] message-glow max-w-xl leading-relaxed flex flex-col items-center gap-0.5"
+    >
+      <span class="msg-line block opacity-0 translate-y-2 fade-line">Just for you,</span>
+      <span class="msg-line block opacity-0 translate-y-2 fade-line">Eunola Girl</span>
+    </h2>
+  </div>
+
+  <!-- KONTROL POJOK KANAN ATAS (Audio & Pengaturan) -->
+  <div
+    id="topControls"
+    class="fixed top-4 right-4 z-20 flex items-center gap-2 opacity-0 pointer-events-none fade-screen"
+  >
+    <button
+      id="audioToggleBtn"
+      type="button"
+      title="Putar / Jeda Musik"
+      class="glass-teal w-10 h-10 rounded-full flex items-center justify-center text-[#d2e7e3] hover:text-white hover:bg-[#1c4449]/80 transition cursor-pointer"
+    >
+      <svg id="iconSoundOn" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+      </svg>
+      <svg id="iconSoundOff" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+        <line x1="23" y1="9" x2="17" y2="15"></line>
+        <line x1="17" y1="9" x2="23" y2="15"></line>
+      </svg>
+    </button>
+
+    <button
+      id="settingsBtn"
+      type="button"
+      title="Pengaturan & Kustomisasi"
+      class="glass-teal w-10 h-10 rounded-full flex items-center justify-center text-[#d2e7e3] hover:text-white hover:bg-[#1c4449]/80 transition cursor-pointer"
+    >
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"></circle>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09c-.658.003-1.25.396-1.51 1z"></path>
+      </svg>
+    </button>
+  </div>
+
+  <!-- PANEL PENGATURAN KUSTOM -->
+  <div
+    id="settingsPanel"
+    class="hidden fixed top-16 right-4 z-40 w-[90vw] max-w-xs glass-panel rounded-2xl p-5 shadow-2xl text-sm text-[#d8ece8]"
+  >
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="text-xs tracking-[0.2em] uppercase text-[#9ec4bc]">Kustomisasi</h3>
+      <button id="closeSettingsBtn" type="button" class="text-[#9ec4bc] hover:text-white text-xs cursor-pointer">Tutup</button>
+    </div>
+
+    <!-- Subjudul -->
+    <div class="mb-3">
+      <label for="inputSubtitle" class="block text-[11px] text-[#9ec4bc]/80 mb-1">Subjudul</label>
+      <input
+        id="inputSubtitle"
+        type="text"
+        value="Happy New Year"
+        class="w-full rounded-xl bg-[#0b1d22]/90 border border-[#9ec4bc]/25 px-3 py-2 text-xs text-[#e8f5f2] focus:outline-none focus:border-[#7cc4b8]"
+      />
+    </div>
+
+    <!-- Kalimat Utama (mendukung \n untuk baris baru) -->
+    <div class="mb-4">
+      <label for="inputMessage" class="block text-[11px] text-[#9ec4bc]/80 mb-1">Kalimat Utama (gunakan \n untuk baris baru)</label>
+      <input
+        id="inputMessage"
+        type="text"
+        value="Just for you,\nEunola Girl"
+        class="w-full rounded-xl bg-[#0b1d22]/90 border border-[#9ec4bc]/25 px-3 py-2 text-xs text-[#e8f5f2] focus:outline-none focus:border-[#7cc4b8]"
+      />
+    </div>
+
+    <!-- Unggah Lagu -->
+    <div class="mb-4 pt-3 border-t border-[#9ec4bc]/15">
+      <label class="block text-[11px] text-[#9ec4bc]/80 mb-1.5">Lagu Kustom (.mp3 / .wav)</label>
+      <input
+        id="audioFileInput"
+        type="file"
+        accept="audio/*"
+        class="block w-full text-[11px] text-[#b9dcd5] file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:bg-[#1c4449] file:text-[#e8f5f2] hover:file:bg-[#275c63] cursor-pointer"
+      />
+      <p id="audioStatusText" class="text-[10px] text-[#9ec4bc]/65 mt-1">Menggunakan melodi chime lembut bawaan</p>
+
+      <div class="flex items-center gap-2 mt-2">
+        <span class="text-[10px] text-[#9ec4bc]/80">Volume</span>
+        <input id="volumeSlider" type="range" min="0" max="1" step="0.05" value="0.5" class="w-full h-1 rounded-lg cursor-pointer" />
+      </div>
+    </div>
+
+    <!-- Unggah Foto Latar -->
+    <div class="mb-4 pt-3 border-t border-[#9ec4bc]/15">
+      <label class="block text-[11px] text-[#9ec4bc]/80 mb-1.5">Foto Latar Kustom (opsional)</label>
+      <input
+        id="bgFileInput"
+        type="file"
+        accept="image/*"
+        class="block w-full text-[11px] text-[#b9dcd5] file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:bg-[#1c4449] file:text-[#e8f5f2] hover:file:bg-[#275c63] cursor-pointer"
+      />
+      <button id="clearBgBtn" type="button" class="hidden text-[10px] text-[#9ec4bc] underline mt-1.5 cursor-pointer">
+        Hapus foto latar kustom
+      </button>
+    </div>
+
+    <!-- Kembali ke Countdown -->
+    <div class="pt-3 border-t border-[#9ec4bc]/15">
+      <button
+        id="resetCountdownBtn"
+        type="button"
+        class="w-full py-2 rounded-xl text-[11px] tracking-[0.12em] uppercase bg-[#1c4449] hover:bg-[#275c63] text-[#d8ece8] transition cursor-pointer"
+      >
+        Ulangi dari Awal / Countdown
+      </button>
+    </div>
+  </div>
+
+  <!-- Audio HTML5 untuk lagu kustom -->
+  <audio id="customAudio" loop></audio>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      /**
+       * ================================================================
+       * 1. REFERENSI DOM & VARIABEL UTAMA
+       * ================================================================
+       */
+      const canvas = document.getElementById('sceneCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const countdownScreen = document.getElementById('countdownScreen');
+      const targetYearLabel = document.getElementById('targetYearLabel');
+      const cdDays = document.getElementById('cdDays');
+      const cdHours = document.getElementById('cdHours');
+      const cdMinutes = document.getElementById('cdMinutes');
+      const cdSeconds = document.getElementById('cdSeconds');
+      const enterBtn = document.getElementById('enterBtn');
+      const lockNote = document.getElementById('lockNote');
+      const previewUnlockBtn = document.getElementById('previewUnlockBtn');
+
+      const displaySubtitle = document.getElementById('displaySubtitle');
+      const displayMessage = document.getElementById('displayMessage');
+
+      const topControls = document.getElementById('topControls');
+      const audioToggleBtn = document.getElementById('audioToggleBtn');
+      const iconSoundOn = document.getElementById('iconSoundOn');
+      const iconSoundOff = document.getElementById('iconSoundOff');
+
+      const settingsBtn = document.getElementById('settingsBtn');
+      const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+      const settingsPanel = document.getElementById('settingsPanel');
+      const inputSubtitle = document.getElementById('inputSubtitle');
+      const inputMessage = document.getElementById('inputMessage');
+      const audioFileInput = document.getElementById('audioFileInput');
+      const audioStatusText = document.getElementById('audioStatusText');
+      const volumeSlider = document.getElementById('volumeSlider');
+      const bgFileInput = document.getElementById('bgFileInput');
+      const customBgOverlay = document.getElementById('customBgOverlay');
+      const clearBgBtn = document.getElementById('clearBgBtn');
+      const resetCountdownBtn = document.getElementById('resetCountdownBtn');
+      const customAudio = document.getElementById('customAudio');
+
+      let width = window.innerWidth;
+      let height = window.innerHeight;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+      let horizonY = height * 0.54;
+      let riverTopY = height * 0.64;
+
+      let isShowActive = false;
+      let isUnlocked = false;
+      let messageShown = false;
+      let grandShellLaunched = false;
+      let festivalWaveStarted = false;
+      let nextLaunchTimer = 0;
+      let salvoCooldown = 0;
+      let shimmerTime = 0;
+
+      let messageTimers = [];
+      let pendingTimeouts = [];
+
+      /**
+       * ================================================================
+       * 2. HELPER WARNA & TIMEOUT
+       * ================================================================
+       */
+      function hexToRgba(hex, alpha) {
+        const clean = hex.replace('#', '');
+        const r = parseInt(clean.substring(0, 2), 16);
+        const g = parseInt(clean.substring(2, 4), 16);
+        const b = parseInt(clean.substring(4, 6), 16);
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+      }
+
+      function scheduleTimeout(fn, delay) {
+        const id = setTimeout(fn, delay);
+        pendingTimeouts.push(id);
+        return id;
+      }
+
+      function clearAllPendingTimeouts() {
+        pendingTimeouts.forEach((id) => clearTimeout(id));
+        pendingTimeouts = [];
+      }
+
+      /**
+       * ================================================================
+       * 3. GEOMETRI LATAR (BINTANG, KOTA, PEPOHONAN, AWAN)
+       * ================================================================
+       */
+      const stars = [];
+      const cityBuildings = [];
+      const trees = [];
+      let clouds = [];
+
+      function generateSceneGeometry() {
+        stars.length = 0;
+        cityBuildings.length = 0;
+        trees.length = 0;
+
+        // Bintang halus di langit malam
+        for (let i = 0; i < 48; i++) {
+          stars.push({
+            x: Math.random() * width,
+            y: Math.random() * (horizonY * 0.72),
+            r: Math.random() * 1.3 + 0.4,
+            alpha: Math.random() * 0.45 + 0.15
+          });
+        }
+
+        // Siluet kota dengan jendela lampu hangat kecil
+        let x = 0;
+        while (x < width) {
+          const bw = Math.random() * 34 + 16;
+          const bh = Math.random() * (height * 0.085) + height * 0.022;
+          const windows = [];
+          const cols = Math.floor(bw / 6);
+          const rows = Math.floor(bh / 8);
+
+          for (let r = 1; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+              if (Math.random() < 0.28) {
+                windows.push({
+                  rx: c * 6 + 3,
+                  ry: r * 8 + 3,
+                  color: Math.random() < 0.65
+                    ? 'rgba(245, 224, 172, 0.55)'
+                    : 'rgba(176, 226, 220, 0.42)'
+                });
+              }
+            }
+          }
+          cityBuildings.push({ x, w: bw, h: bh, windows });
+          x += bw - Math.random() * 4;
+        }
+
+        // Barisan pepohonan gelap di depan siluet kota
+        let tx = -10;
+        while (tx < width + 20) {
+          trees.push({
+            x: tx,
+            r: Math.random() * 24 + 14,
+            hOffset: Math.random() * 10
+          });
+          tx += Math.random() * 18 + 10;
+        }
+      }
+
+      function initClouds() {
+        clouds = [];
+        for (let i = 0; i < 8; i++) {
+          clouds.push({
+            x: Math.random() * width,
+            y: height * (0.14 + Math.random() * 0.30),
+            w: 160 + Math.random() * 220,
+            h: 22 + Math.random() * 28,
+            speed: 0.08 + Math.random() * 0.14,
+            alpha: 0.10 + Math.random() * 0.11
+          });
+        }
+      }
+
+      function resize() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        horizonY = height * 0.54;
+        riverTopY = height * 0.64;
+
+        generateSceneGeometry();
+        initClouds();
+      }
+
+      window.addEventListener('resize', resize);
+
+      /**
+       * ================================================================
+       * 4. ELEMEN BERGERAK #1: AWAN TIPIS LAMBAT
+       * ================================================================
+       */
+      function updateAndDrawClouds() {
+        for (const c of clouds) {
+          c.x += c.speed;
+          if (c.x - c.w > width) {
+            c.x = -c.w;
+            c.y = height * (0.14 + Math.random() * 0.30);
+          }
+
+          const grad = ctx.createRadialGradient(c.x, c.y, c.h * 0.2, c.x, c.y, c.w * 0.65);
+          grad.addColorStop(0, `rgba(92, 152, 146, ${c.alpha})`);
+          grad.addColorStop(1, 'rgba(28, 68, 73, 0)');
+
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.ellipse(c.x, c.y, c.w * 0.65, c.h, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      /**
+       * ================================================================
+       * 5. ELEMEN BERGERAK #2: KEMBANG API HANABI MATSURI JEPANG
+       * ================================================================
+       */
+      const FIREWORK_PALETTES = [
+        ['#8ef0e0', '#4fc4b4', '#dcfaf5'], // Teal
+        ['#c9b3eb', '#9b7fd1', '#efe8fa'], // Ungu Lavender
+        ['#f7d996', '#e8ba68', '#fff4d6'], // Emas Hangat
+        ['#f5a4a0', '#de7878', '#fce4e2'], // Peach / Coral
+        ['#f2f6f8', '#cbdce2', '#ffffff'], // Putih Perak
+        ['#94d8f7', '#5eb8e0', '#e3f5fd']  // Biru Langit
+      ];
+
+      const HANABI_TYPES = ['chrysanthemum', 'peony', 'willow', 'multiring'];
+      const LAUNCH_LANES = [0.15, 0.32, 0.50, 0.68, 0.85];
+
+      const rockets = [];
+      const particles = [];
+      const activeGlows = [];
+
+      function launchFirework(customX = null, customTargetY = null, forcedType = null, isGrand = false) {
+        const laneX = width * LAUNCH_LANES[Math.floor(Math.random() * LAUNCH_LANES.length)];
+        const startX = customX !== null ? customX : laneX + (Math.random() - 0.5) * (width * 0.05);
+        const targetY = customTargetY !== null
+          ? customTargetY
+          : isGrand
+            ? height * 0.22
+            : height * (0.12 + Math.random() * 0.24);
+
+        const palette = isGrand
+          ? ['#f7d996', '#8ef0e0', '#fff7e0']
+          : FIREWORK_PALETTES[Math.floor(Math.random() * FIREWORK_PALETTES.length)];
+
+        const type = forcedType || HANABI_TYPES[Math.floor(Math.random() * HANABI_TYPES.length)];
+
+        rockets.push({
+          x: startX,
+          y: horizonY + 12,
+          vx: isGrand ? 0 : (Math.random() - 0.5) * 0.7,
+          vy: isGrand ? -3.9 : -(4.0 + Math.random() * 1.4),
+          gravity: isGrand ? 0.011 : 0.016,
+          targetY,
+          palette,
+          type,
+          isGrand,
+          trail: []
+        });
+      }
+
+      function createParticle(x, y, angle, speed, color, opts = {}) {
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          color,
+          alpha: opts.alpha ?? 1,
+          decay: opts.decay ?? (0.0075 + Math.random() * 0.0055),
+          size: opts.size ?? (1.6 + Math.random() * 1.4),
+          drag: opts.drag ?? 0.985,
+          gravity: opts.gravity ?? 0.022,
+          trail: [],
+          maxTrail: opts.maxTrail ?? 0,
+          twinkle: opts.twinkle ?? false
+        });
+      }
+
+      function explodeRocket(rocket) {
+        const { x, y, palette, type, isGrand } = rocket;
+
+        if (isGrand) {
+          // Ledakan Pembuka Raksasa (Yonshakudama)
+          activeGlows.push({
+            x,
+            y,
+            color: palette[0],
+            radius: Math.min(width, height) * 0.44,
+            alpha: 0.54,
+            decay: 0.0022
+          });
+
+          const outerCount = 112;
+          const outerSpeed = Math.min(width, height) * 0.0068;
+          for (let i = 0; i < outerCount; i++) {
+            const angle = (Math.PI * 2 * i) / outerCount + (Math.random() - 0.5) * 0.03;
+            createParticle(x, y, angle, outerSpeed * (0.88 + Math.random() * 0.24), palette[0], {
+              decay: 0.0044 + Math.random() * 0.002,
+              size: 2.2 + Math.random() * 1.5,
+              drag: 0.984,
+              gravity: 0.026,
+              maxTrail: 7,
+              twinkle: true
+            });
+          }
+
+          // Cincin konsentris tengah (teal pearl)
+          const midCount = 72;
+          for (let i = 0; i < midCount; i++) {
+            const angle = (Math.PI * 2 * i) / midCount;
+            createParticle(x, y, angle, outerSpeed * 0.60 * (0.9 + Math.random() * 0.16), palette[1], {
+              decay: 0.0052 + Math.random() * 0.002,
+              size: 1.9 + Math.random() * 1.2,
+              drag: 0.983,
+              gravity: 0.022,
+              maxTrail: 5
+            });
+          }
+
+          // Untaian willow keemasan yang jatuh lambat
+          const willowCount = 68;
+          for (let i = 0; i < willowCount; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            createParticle(x, y, angle, outerSpeed * (0.28 + Math.random() * 0.62), palette[2], {
+              decay: 0.0038 + Math.random() * 0.0018,
+              size: 1.4 + Math.random() * 1.1,
+              drag: 0.978,
+              gravity: 0.044,
+              maxTrail: 10,
+              twinkle: true
+            });
+          }
+
+          // Munculkan teks ucapan bertahap setelah ledakan pembuka
+          if (isShowActive && !messageShown) {
+            messageShown = true;
+            revealMessageStaggered();
+          }
+
+          // Mulai gelombang Hanabi Matsuri meriah setelah jeda singkat
+          scheduleTimeout(() => {
+            if (isShowActive) {
+              festivalWaveStarted = true;
+              triggerSalvo(3);
+              nextLaunchTimer = 50;
+            }
+          }, 2000);
+          return;
+        }
+
+        // Kembang api sedang bervariasi
+        const baseSpeed = 2.0 + Math.random() * 1.9;
+        activeGlows.push({
+          x,
+          y,
+          color: palette[0],
+          radius: 95 + Math.random() * 65,
+          alpha: 0.34,
+          decay: 0.0042
+        });
+
+        if (type === 'chrysanthemum') {
+          const count = 56 + Math.floor(Math.random() * 24);
+          for (let i = 0; i < count; i++) {
+            const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.06;
+            createParticle(x, y, angle, baseSpeed * (0.82 + Math.random() * 0.32), palette[i % 2 === 0 ? 0 : 2], {
+              decay: 0.0072 + Math.random() * 0.004,
+              size: 1.6 + Math.random() * 1.3,
+              drag: 0.984,
+              gravity: 0.022,
+              maxTrail: 5
+            });
+          }
+        } else if (type === 'willow') {
+          const count = 48 + Math.floor(Math.random() * 22);
+          for (let i = 0; i < count; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            createParticle(x, y, angle, baseSpeed * (0.45 + Math.random() * 0.65), palette[0], {
+              decay: 0.0052 + Math.random() * 0.003,
+              size: 1.4 + Math.random() * 1.1,
+              drag: 0.976,
+              gravity: 0.042,
+              maxTrail: 8,
+              twinkle: true
+            });
+          }
+        } else if (type === 'multiring') {
+          const outerCount = 44;
+          const innerCount = 26;
+          for (let i = 0; i < outerCount; i++) {
+            const angle = (Math.PI * 2 * i) / outerCount;
+            createParticle(x, y, angle, baseSpeed * 1.05, palette[0], {
+              decay: 0.0075 + Math.random() * 0.003,
+              size: 1.8,
+              maxTrail: 4
+            });
+          }
+          for (let i = 0; i < innerCount; i++) {
+            const angle = (Math.PI * 2 * i) / innerCount;
+            createParticle(x, y, angle, baseSpeed * 0.56, palette[1], {
+              decay: 0.0085 + Math.random() * 0.003,
+              size: 1.5,
+              maxTrail: 3
+            });
+          }
+        } else {
+          // Peony
+          const count = 52 + Math.floor(Math.random() * 26);
+          for (let i = 0; i < count; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = baseSpeed * (0.35 + Math.random() * 0.85);
+            const color = palette[Math.floor(Math.random() * palette.length)];
+            createParticle(x, y, angle, speed, color, {
+              decay: 0.0085 + Math.random() * 0.0045,
+              size: 1.6 + Math.random() * 1.6,
+              drag: 0.982,
+              gravity: 0.025,
+              twinkle: Math.random() < 0.35
+            });
+          }
+        }
+      }
+
+      function triggerSalvo(count = 3) {
+        const startLane = Math.floor(Math.random() * (LAUNCH_LANES.length - Math.min(count, LAUNCH_LANES.length) + 1));
+        for (let i = 0; i < count; i++) {
+          const laneIndex = (startLane + i) % LAUNCH_LANES.length;
+          const x = width * LAUNCH_LANES[laneIndex] + (Math.random() - 0.5) * 32;
+          const targetY = height * (0.14 + Math.random() * 0.22);
+          scheduleTimeout(() => {
+            if (isShowActive) launchFirework(x, targetY);
+          }, i * (180 + Math.random() * 140));
+        }
+      }
+
+      function updateAndDrawFireworks() {
+        if (isShowActive && festivalWaveStarted) {
+          nextLaunchTimer--;
+          if (salvoCooldown > 0) salvoCooldown--;
+
+          if (nextLaunchTimer <= 0) {
+            const roll = Math.random();
+            if (roll < 0.25 && salvoCooldown <= 0) {
+              const salvoSize = 3 + Math.floor(Math.random() * 3);
+              triggerSalvo(salvoSize);
+              salvoCooldown = 250;
+              nextLaunchTimer = 110 + Math.random() * 55;
+            } else if (roll < 0.65) {
+              launchFirework();
+              scheduleTimeout(() => {
+                if (isShowActive) launchFirework();
+              }, 220 + Math.random() * 180);
+              nextLaunchTimer = 44 + Math.random() * 36;
+            } else {
+              launchFirework();
+              nextLaunchTimer = 28 + Math.random() * 28;
+            }
+          }
+        }
+
+        // Cahaya pendar ledakan di langit
+        for (let i = activeGlows.length - 1; i >= 0; i--) {
+          const g = activeGlows[i];
+          const grad = ctx.createRadialGradient(g.x, g.y, 2, g.x, g.y, g.radius);
+          grad.addColorStop(0, hexToRgba(g.color, g.alpha));
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(g.x, g.y, g.radius, 0, Math.PI * 2);
+          ctx.fill();
+
+          g.alpha -= g.decay || 0.004;
+          if (g.alpha <= 0) activeGlows.splice(i, 1);
+        }
+
+        // Roket yang meluncur ke atas
+        for (let i = rockets.length - 1; i >= 0; i--) {
+          const r = rockets[i];
+          r.trail.push({ x: r.x, y: r.y });
+          if (r.trail.length > (r.isGrand ? 14 : 9)) r.trail.shift();
+
+          r.x += r.vx;
+          r.y += r.vy;
+          r.vy += r.gravity;
+
+          ctx.beginPath();
+          for (let t = 0; t < r.trail.length; t++) {
+            const p = r.trail[t];
+            if (t === 0) ctx.moveTo(p.x, p.y);
+            else ctx.lineTo(p.x, p.y);
+          }
+          ctx.strokeStyle = hexToRgba(r.palette[2], r.isGrand ? 0.80 : 0.55);
+          ctx.lineWidth = r.isGrand ? 2.6 : 1.6;
+          ctx.stroke();
+
+          ctx.fillStyle = r.palette[2];
+          ctx.beginPath();
+          ctx.arc(r.x, r.y, r.isGrand ? 3.2 : 2, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (r.y <= r.targetY || r.vy >= -0.35) {
+            explodeRocket(r);
+            rockets.splice(i, 1);
+          }
+        }
+
+        // Partikel ledakan
+        const nowTime = performance.now();
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          if (p.maxTrail > 0) {
+            p.trail.push({ x: p.x, y: p.y });
+            if (p.trail.length > p.maxTrail) p.trail.shift();
+          }
+
+          p.vx *= p.drag;
+          p.vy *= p.drag;
+          p.vy += p.gravity;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.alpha -= p.decay;
+
+          if (p.alpha <= 0 || p.y > horizonY + 14) {
+            particles.splice(i, 1);
+            continue;
+          }
+
+          const drawAlpha = p.twinkle
+            ? p.alpha * (0.65 + 0.35 * Math.sin(nowTime * 0.025 + i))
+            : p.alpha;
+
+          if (p.trail.length > 1) {
+            ctx.globalAlpha = drawAlpha * 0.45;
+            ctx.strokeStyle = p.color;
+            ctx.lineWidth = Math.max(0.8, p.size * 0.6);
+            ctx.beginPath();
+            for (let t = 0; t < p.trail.length; t++) {
+              const tp = p.trail[t];
+              if (t === 0) ctx.moveTo(tp.x, tp.y);
+              else ctx.lineTo(tp.x, tp.y);
+            }
+            ctx.stroke();
+          }
+
+          ctx.globalAlpha = drawAlpha;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      /**
+       * ================================================================
+       * 6. SILUET KOTA, PEPOHONAN & ELEMEN BERGERAK #3: AIR SUNGAI TENANG
+       * ================================================================
+       */
+      function drawCityAndTrees() {
+        for (const b of cityBuildings) {
+          ctx.fillStyle = '#0e2024';
+          ctx.fillRect(b.x, horizonY - b.h + 24, b.w, b.h + (riverTopY - horizonY));
+
+          for (const win of b.windows) {
+            ctx.fillStyle = win.color;
+            ctx.fillRect(b.x + win.rx, horizonY - b.h + 24 + win.ry, 2.2, 3);
+          }
+        }
+
+        ctx.fillStyle = '#0a181b';
+        for (const t of trees) {
+          ctx.beginPath();
+          ctx.arc(t.x, riverTopY - 22 - t.hOffset, t.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        const bankGrad = ctx.createLinearGradient(0, riverTopY - 26, 0, riverTopY);
+        bankGrad.addColorStop(0, '#0b1b1e');
+        bankGrad.addColorStop(1, '#071215');
+        ctx.fillStyle = bankGrad;
+        ctx.fillRect(0, riverTopY - 22, width, 24);
+      }
+
+      function drawCalmRiver() {
+        shimmerTime += 0.015;
+        const riverHeight = height - riverTopY;
+
+        const riverGrad = ctx.createLinearGradient(0, riverTopY, 0, height);
+        riverGrad.addColorStop(0, '#102e34');
+        riverGrad.addColorStop(0.45, '#174348');
+        riverGrad.addColorStop(1, '#091a1f');
+        ctx.fillStyle = riverGrad;
+        ctx.fillRect(0, riverTopY, width, riverHeight);
+
+        // Kilau air sangat tenang tanpa ombak berat
+        ctx.fillStyle = 'rgba(138, 202, 198, 0.05)';
+        for (let i = 0; i < 16; i++) {
+          const y = riverTopY + ((i / 16) * riverHeight);
+          const shift = Math.sin(shimmerTime + i * 0.9) * 26;
+          const bandW = 90 + (i % 4) * 55;
+          const bx = ((i * 173 + shift) % (width + 120)) - 60;
+          ctx.fillRect(bx, y, bandW, 1.5);
+        }
+
+        // Pantulan lembut kembang api di permukaan sungai
+        for (const g of activeGlows) {
+          const distFromHorizon = Math.max(0, riverTopY - g.y);
+          const reflectY = riverTopY + distFromHorizon * 0.42;
+          if (reflectY > height) continue;
+
+          const rGrad = ctx.createRadialGradient(g.x, reflectY, 4, g.x, reflectY, g.radius * 0.85);
+          rGrad.addColorStop(0, hexToRgba(g.color, g.alpha * 0.48));
+          rGrad.addColorStop(1, 'rgba(0,0,0,0)');
+
+          ctx.fillStyle = rGrad;
+          ctx.beginPath();
+          ctx.ellipse(g.x, reflectY, g.radius * 0.65, 22, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      /**
+       * ================================================================
+       * 7. SILUET DUA KARAKTER ANIME DI TEPI SUNGAI
+       * ================================================================
+       */
+      function drawCharacters() {
+        const centerX = width * 0.5;
+        const baseY = height;
+        const scale = Math.min(Math.max(width / 1100, 0.68), 1.05);
+
+        ctx.save();
+
+        // Karakter kiri (rambut merah muda lembut)
+        const lx = centerX - 42 * scale;
+        ctx.fillStyle = '#091417';
+        ctx.beginPath();
+        ctx.moveTo(lx - 13 * scale, baseY);
+        ctx.lineTo(lx - 11 * scale, baseY - 82 * scale);
+        ctx.quadraticCurveTo(lx, baseY - 94 * scale, lx + 11 * scale, baseY - 82 * scale);
+        ctx.lineTo(lx + 14 * scale, baseY);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#472d34';
+        ctx.beginPath();
+        ctx.arc(lx, baseY - 102 * scale, 12.5 * scale, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#754b56';
+        ctx.beginPath();
+        ctx.arc(lx, baseY - 105 * scale, 10 * scale, Math.PI, Math.PI * 2);
+        ctx.fill();
+
+        // Karakter kanan (rambut hitam)
+        const rx = centerX + 46 * scale;
+        ctx.fillStyle = '#081114';
+        ctx.fillRect(rx - 12 * scale, baseY - 46 * scale, 24 * scale, 46 * scale);
+        ctx.beginPath();
+        ctx.moveTo(rx - 16 * scale, baseY - 46 * scale);
+        ctx.lineTo(rx - 19 * scale, baseY - 98 * scale);
+        ctx.quadraticCurveTo(rx, baseY - 112 * scale, rx + 19 * scale, baseY - 98 * scale);
+        ctx.lineTo(rx + 16 * scale, baseY - 46 * scale);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(130, 175, 178, 0.16)';
+        ctx.lineWidth = 1.2 * scale;
+        ctx.beginPath();
+        ctx.arc(rx, baseY - 82 * scale, 5 * scale, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = '#091215';
+        ctx.beginPath();
+        ctx.arc(rx, baseY - 120 * scale, 13 * scale, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      /**
+       * ================================================================
+       * 8. LOOP RENDER UTAMA
+       * ================================================================
+       */
+      function render() {
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, riverTopY);
+        skyGrad.addColorStop(0, '#0b1d22');
+        skyGrad.addColorStop(0.55, '#122d33');
+        skyGrad.addColorStop(1, '#1c4449');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, width, riverTopY);
+
+        for (const s of stars) {
+          ctx.fillStyle = `rgba(216, 236, 232, ${s.alpha})`;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        updateAndDrawClouds();
+        updateAndDrawFireworks();
+        drawCityAndTrees();
+        drawCalmRiver();
+        drawCharacters();
+
+        requestAnimationFrame(render);
+      }
+
+      // Klik/sentuh area langit untuk meluncurkan kembang api tambahan
+      canvas.addEventListener('click', (e) => {
+        if (!isShowActive) return;
+        if (e.clientY < riverTopY) {
+          launchFirework(e.clientX, Math.min(e.clientY, horizonY - 40));
+        }
+      });
+
+      /**
+       * ================================================================
+       * 9. LOGIKA TEKS UCAPAN BERTAHAP (STAGGERED FADE-IN)
+       * ================================================================
+       */
+      function renderMessageLines(text) {
+        const raw = (text || ' ').replace(/\\n/g, '\n');
+        const lines = raw.split('\n').map((l) => l.trim()).filter((l) => l.length > 0);
+        const finalLines = lines.length > 0 ? lines : [' '];
+
+        displayMessage.innerHTML = '';
+        finalLines.forEach((line) => {
+          const span = document.createElement('span');
+          span.className = 'msg-line block opacity-0 translate-y-2 fade-line';
+          span.textContent = line;
+          displayMessage.appendChild(span);
+        });
+      }
+
+      function hideMessageInstant() {
+        messageTimers.forEach((t) => clearTimeout(t));
+        messageTimers = [];
+        displaySubtitle.style.opacity = '0';
+        displaySubtitle.style.transform = 'translateY(8px)';
+        displayMessage.querySelectorAll('.msg-line').forEach((span) => {
+          span.style.opacity = '0';
+          span.style.transform = 'translateY(8px)';
+        });
+      }
+
+      function revealMessageStaggered() {
+        hideMessageInstant();
+        renderMessageLines(inputMessage.value);
+
+        // 1. Subjudul muncul perlahan lebih dulu
+        messageTimers.push(setTimeout(() => {
+          if (!isShowActive) return;
+          displaySubtitle.style.opacity = '1';
+          displaySubtitle.style.transform = 'translateY(0)';
+        }, 700));
+
+        // 2. Kalimat utama muncul per baris satu per satu
+        const lineSpans = displayMessage.querySelectorAll('.msg-line');
+        lineSpans.forEach((span, index) => {
+          messageTimers.push(setTimeout(() => {
+            if (!isShowActive) return;
+            span.style.opacity = '1';
+            span.style.transform = 'translateY(0)';
+          }, 2100 + index * 1300));
+        });
+      }
+
+      /**
+       * ================================================================
+       * 10. AUDIO ENGINE (Lagu MP3 Kustom + Chime Web Audio API Aman)
+       * ================================================================
+       */
+      let audioCtx = null;
+      let chimeInterval = null;
+      let hasCustomAudio = false;
+      let isAudioPlaying = false;
+      const MELODY_NOTES = [261.63, 329.63, 392.00, 493.88, 392.00, 329.63, 293.66, 349.23];
+      let melodyStep = 0;
+
+      function updateAudioIcons() {
+        if (isAudioPlaying) {
+          iconSoundOn.classList.remove('hidden');
+          iconSoundOff.classList.add('hidden');
+        } else {
+          iconSoundOn.classList.add('hidden');
+          iconSoundOff.classList.remove('hidden');
+        }
+      }
+
+      function playSoftChime() {
+        try {
+          if (!audioCtx || audioCtx.state !== 'running') return;
+          const now = audioCtx.currentTime;
+          const freq = MELODY_NOTES[melodyStep % MELODY_NOTES.length];
+          melodyStep++;
+
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+
+          const vol = Math.max(parseFloat(volumeSlider.value) * 0.14, 0.0002);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(vol, now + 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.6);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 2.7);
+        } catch (err) {
+          // Abaikan error audio agar animasi tetap lancar
+        }
+      }
+
+      function stopChime() {
+        if (chimeInterval) {
+          clearInterval(chimeInterval);
+          chimeInterval = null;
+        }
+      }
+
+      function startAudio() {
+        try {
+          if (hasCustomAudio) {
+            customAudio.volume = parseFloat(volumeSlider.value);
+            customAudio.play().catch(() => {});
+            stopChime();
+          } else {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (AudioContextClass) {
+              if (!audioCtx) audioCtx = new AudioContextClass();
+              if (audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => {});
+              }
+              if (!chimeInterval) {
+                playSoftChime();
+                chimeInterval = setInterval(playSoftChime, 2200);
+              }
+            }
+          }
+          isAudioPlaying = true;
+        } catch (err) {
+          isAudioPlaying = false;
+        }
+        updateAudioIcons();
+      }
+
+      function pauseAudio() {
+        try {
+          customAudio.pause();
+          stopChime();
+        } catch (err) {
+          // Abaikan error audio
+        }
+        isAudioPlaying = false;
+        updateAudioIcons();
+      }
+
+      /**
+       * ================================================================
+       * 11. COUNTDOWN & TRANSISI KE ADEGAN UTAMA
+       * ================================================================
+       */
+      function getNextNewYearTarget() {
+        const now = new Date();
+        const targetYear = now.getFullYear() + 1;
+        return {
+          year: targetYear,
+          date: new Date(targetYear, 0, 1, 0, 0, 0, 0)
+        };
+      }
+
+      const newYearTarget = getNextNewYearTarget();
+      targetYearLabel.textContent = `Menuju 1 Januari ${newYearTarget.year} · 00:00`;
+
+      function pad(n) {
+        return String(n).padStart(2, '0');
+      }
+
+      function unlockExperience() {
+        isUnlocked = true;
+        enterBtn.classList.remove('hidden');
+        lockNote.textContent = 'Selamat Tahun Baru. Tekan Masuk untuk memulai.';
+        previewUnlockBtn.classList.add('hidden');
+      }
+
+      function updateCountdown() {
+        const now = new Date();
+        const diff = newYearTarget.date.getTime() - now.getTime();
+
+        if (diff <= 0) {
+          cdDays.textContent = '00';
+          cdHours.textContent = '00';
+          cdMinutes.textContent = '00';
+          cdSeconds.textContent = '00';
+          unlockExperience();
+          return;
+        }
+
+        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+        const minutes = Math.floor((diff / (1000 * 60)) % 60);
+        const seconds = Math.floor((diff / 1000) % 60);
+
+        cdDays.textContent = pad(days);
+        cdHours.textContent = pad(hours);
+        cdMinutes.textContent = pad(minutes);
+        cdSeconds.textContent = pad(seconds);
+      }
+
+      function startFestivalShow() {
+        clearAllPendingTimeouts();
+        isShowActive = true;
+        messageShown = false;
+        grandShellLaunched = false;
+        festivalWaveStarted = false;
+        salvoCooldown = 0;
+
+        rockets.length = 0;
+        particles.length = 0;
+        activeGlows.length = 0;
+
+        hideMessageInstant();
+
+        // Sembunyikan layar countdown dengan transisi halus
+        countdownScreen.style.opacity = '0';
+        countdownScreen.style.pointerEvents = 'none';
+        countdownScreen.style.visibility = 'hidden';
+
+        // Tampilkan tombol audio & pengaturan
+        topControls.style.opacity = '1';
+        topControls.style.pointerEvents = 'auto';
+
+        // Nyalakan audio (aman dalam try-catch)
+        startAudio();
+
+        // Luncurkan 1 kembang api raksasa pembuka (Yonshakudama)
+        scheduleTimeout(() => {
+          if (isShowActive && !grandShellLaunched) {
+            grandShellLaunched = true;
+            launchFirework(width * 0.5, height * 0.22, 'chrysanthemum', true);
+          }
+        }, 450);
+      }
+
+      /**
+       * ================================================================
+       * 12. EVENT LISTENERS (TOMBOL & PENGATURAN)
+       * ================================================================
+       */
+      // Tombol Preview / Buka Sekarang langsung membuka adegan kembang api
+      previewUnlockBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        startFestivalShow();
+      });
+
+      // Tombol Masuk ke Festival (aktif setelah 00:00)
+      enterBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        startFestivalShow();
+      });
+
+      audioToggleBtn.addEventListener('click', () => {
+        if (isAudioPlaying) pauseAudio();
+        else startAudio();
+      });
+
+      settingsBtn.addEventListener('click', () => {
+        settingsPanel.classList.toggle('hidden');
+      });
+
+      closeSettingsBtn.addEventListener('click', () => {
+        settingsPanel.classList.add('hidden');
+      });
+
+      inputSubtitle.addEventListener('input', (e) => {
+        displaySubtitle.textContent = e.target.value || ' ';
+      });
+
+      inputMessage.addEventListener('input', (e) => {
+        renderMessageLines(e.target.value);
+        if (messageShown) {
+          displayMessage.querySelectorAll('.msg-line').forEach((span) => {
+            span.style.opacity = '1';
+            span.style.transform = 'translateY(0)';
+          });
+        }
+      });
+
+      audioFileInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        customAudio.src = URL.createObjectURL(file);
+        hasCustomAudio = true;
+        audioStatusText.textContent = `Dipilih: ${file.name}`;
+        if (isShowActive) startAudio();
+      });
+
+      volumeSlider.addEventListener('input', (e) => {
+        customAudio.volume = parseFloat(e.target.value);
+      });
+
+      bgFileInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        customBgOverlay.src = URL.createObjectURL(file);
+        customBgOverlay.classList.remove('hidden');
+        clearBgBtn.classList.remove('hidden');
+      });
+
+      clearBgBtn.addEventListener('click', () => {
+        customBgOverlay.src = '';
+        customBgOverlay.classList.add('hidden');
+        clearBgBtn.classList.add('hidden');
+        bgFileInput.value = '';
+      });
+
+      resetCountdownBtn.addEventListener('click', () => {
+        clearAllPendingTimeouts();
+        isShowActive = false;
+        messageShown = false;
+        grandShellLaunched = false;
+        festivalWaveStarted = false;
+        rockets.length = 0;
+        particles.length = 0;
+        activeGlows.length = 0;
+
+        hideMessageInstant();
+        pauseAudio();
+
+        topControls.style.opacity = '0';
+        topControls.style.pointerEvents = 'none';
+        settingsPanel.classList.add('hidden');
+
+        countdownScreen.style.visibility = 'visible';
+        countdownScreen.style.opacity = '1';
+        countdownScreen.style.pointerEvents = 'auto';
+      });
+
+      /**
+       * ================================================================
+       * 13. INISIALISASI AWAL
+       * ================================================================
+       */
+      resize();
+      renderMessageLines(inputMessage.value);
+      updateCountdown();
+      setInterval(updateCountdown, 1000);
+      render();
+    });
+  </script>
+</body>
+</html>
