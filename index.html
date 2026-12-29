@@ -394,14 +394,18 @@
           const rows = Math.floor(bh / 8);
 
           for (let r = 1; r < rows; r++) {
+                    for (let r = 1; r < rows; r++) {
             for (let c = 0; c < cols; c++) {
-              if (Math.random() < 0.28) {
+              if (Math.random() < 0.34) {
                 windows.push({
                   rx: c * 6 + 3,
                   ry: r * 8 + 3,
-                  color: Math.random() < 0.65
-                    ? 'rgba(245, 224, 172, 0.55)'
-                    : 'rgba(176, 226, 220, 0.42)'
+                  baseAlpha: 0.35 + Math.random() * 0.45,
+                  twinkleSpeed: 0.0008 + Math.random() * 0.0022,
+                  twinkleOffset: Math.random() * Math.PI * 2,
+                  r: 255,
+                  g: 215 + Math.floor(Math.random() * 25),
+                  b: 120 + Math.floor(Math.random() * 45)
                 });
               }
             }
@@ -815,17 +819,28 @@
        * 6. SILUET KOTA, PEPOHONAN & ELEMEN BERGERAK #3: AIR SUNGAI TENANG
        * ================================================================
        */
-      function drawCityAndTrees() {
+            function drawCityAndTrees() {
+        const nowTime = performance.now();
+
         for (const b of cityBuildings) {
           ctx.fillStyle = '#0e2024';
           ctx.fillRect(b.x, horizonY - b.h + 24, b.w, b.h + (riverTopY - horizonY));
 
           for (const win of b.windows) {
-            ctx.fillStyle = win.color;
+            // Efek kelap-kelip lembut (naik-turun halus, tidak mengagetkan)
+            const wave = Math.sin(nowTime * win.twinkleSpeed + win.twinkleOffset);
+            const alpha = Math.max(0.08, Math.min(0.95, win.baseAlpha + wave * 0.28));
+
+            // Pendar cahaya kuning hangat tipis di sekitar jendela
+            ctx.fillStyle = `rgba(${win.r}, ${win.g}, ${win.b}, ${alpha * 0.28})`;
+            ctx.fillRect(b.x + win.rx - 1, horizonY - b.h + 24 + win.ry - 1, 4.2, 5);
+
+            // Inti lampu jendela
+            ctx.fillStyle = `rgba(${win.r}, ${win.g}, ${win.b}, ${alpha})`;
             ctx.fillRect(b.x + win.rx, horizonY - b.h + 24 + win.ry, 2.2, 3);
           }
         }
-
+              
         ctx.fillStyle = '#0a181b';
         for (const t of trees) {
           ctx.beginPath();
