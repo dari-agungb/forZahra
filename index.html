@@ -666,4 +666,775 @@
             });
           }
         } else if (type === 'multiring') {
-          const outerCount = 
+          const outerCount = 44;
+          const innerCount = 26;
+          for (let i = 0; i < outerCount; i++) {
+            const angle = (Math.PI * 2 * i) / outerCount;
+            createParticle(x, y, angle, baseSpeed * 1.05, palette[0], {
+              decay: 0.0075 + Math.random() * 0.003,
+              size: 1.8,
+              maxTrail: 4
+            });
+          }
+          for (let i = 0; i < innerCount; i++) {
+            const angle = (Math.PI * 2 * i) / innerCount;
+            createParticle(x, y, angle, baseSpeed * 0.56, palette[1], {
+              decay: 0.0085 + Math.random() * 0.003,
+              size: 1.5,
+              maxTrail: 3
+            });
+          }
+        } else {
+          const count = 52 + Math.floor(Math.random() * 26);
+          for (let i = 0; i < count; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = baseSpeed * (0.35 + Math.random() * 0.85);
+            const color = palette[Math.floor(Math.random() * palette.length)];
+            createParticle(x, y, angle, speed, color, {
+              decay: 0.0085 + Math.random() * 0.0045,
+              size: 1.6 + Math.random() * 1.6,
+              drag: 0.982,
+              gravity: 0.025,
+              twinkle: Math.random() < 0.35
+            });
+          }
+        }
+      }
+
+      function triggerSalvo(count = 3) {
+        const startLane = Math.floor(Math.random() * (LAUNCH_LANES.length - Math.min(count, LAUNCH_LANES.length) + 1));
+        for (let i = 0; i < count; i++) {
+          const laneIndex = (startLane + i) % LAUNCH_LANES.length;
+          const x = width * LAUNCH_LANES[laneIndex] + (Math.random() - 0.5) * 32;
+          const targetY = height * (0.14 + Math.random() * 0.22);
+          scheduleTimeout(() => {
+            if (isShowActive) launchFirework(x, targetY);
+          }, i * (180 + Math.random() * 140));
+        }
+      }
+
+      function updateAndDrawFireworks() {
+        if (isShowActive && festivalWaveStarted) {
+          nextLaunchTimer--;
+          if (salvoCooldown > 0) salvoCooldown--;
+
+          if (nextLaunchTimer <= 0) {
+            const roll = Math.random();
+            if (roll < 0.25 && salvoCooldown <= 0) {
+              const salvoSize = 3 + Math.floor(Math.random() * 3);
+              triggerSalvo(salvoSize);
+              salvoCooldown = 250;
+              nextLaunchTimer = 110 + Math.random() * 55;
+            } else if (roll < 0.65) {
+              launchFirework();
+              scheduleTimeout(() => {
+                if (isShowActive) launchFirework();
+              }, 220 + Math.random() * 180);
+              nextLaunchTimer = 44 + Math.random() * 36;
+            } else {
+              launchFirework();
+              nextLaunchTimer = 28 + Math.random() * 28;
+            }
+          }
+        }
+
+        for (let i = activeGlows.length - 1; i >= 0; i--) {
+          const g = activeGlows[i];
+          const grad = ctx.createRadialGradient(g.x, g.y, 2, g.x, g.y, g.radius);
+          grad.addColorStop(0, hexToRgba(g.color, g.alpha));
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(g.x, g.y, g.radius, 0, Math.PI * 2);
+          ctx.fill();
+
+          g.alpha -= g.decay || 0.004;
+          if (g.alpha <= 0) activeGlows.splice(i, 1);
+        }
+
+        for (let i = rockets.length - 1; i >= 0; i--) {
+          const r = rockets[i];
+          r.trail.push({ x: r.x, y: r.y });
+          if (r.trail.length > (r.isGrand ? 14 : 9)) r.trail.shift();
+
+          r.x += r.vx;
+          r.y += r.vy;
+          r.vy += r.gravity;
+
+          ctx.beginPath();
+          for (let t = 0; t < r.trail.length; t++) {
+            const p = r.trail[t];
+            if (t === 0) ctx.moveTo(p.x, p.y);
+            else ctx.lineTo(p.x, p.y);
+          }
+          ctx.strokeStyle = hexToRgba(r.palette[2], r.isGrand ? 0.80 : 0.55);
+          ctx.lineWidth = r.isGrand ? 2.6 : 1.6;
+          ctx.stroke();
+
+          ctx.fillStyle = r.palette[2];
+          ctx.beginPath();
+          ctx.arc(r.x, r.y, r.isGrand ? 3.2 : 2, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (r.y <= r.targetY || r.vy >= -0.35) {
+            explodeRocket(r);
+            rockets.splice(i, 1);
+          }
+        }
+
+        const nowTime = performance.now();
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          if (p.maxTrail > 0) {
+            p.trail.push({ x: p.x, y: p.y });
+            if (p.trail.length > p.maxTrail) p.trail.shift();
+          }
+
+          p.vx *= p.drag;
+          p.vy *= p.drag;
+          p.vy += p.gravity;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.alpha -= p.decay;
+
+          if (p.alpha <= 0 || p.y > horizonY + 14) {
+            particles.splice(i, 1);
+            continue;
+          }
+
+          const drawAlpha = p.twinkle
+            ? p.alpha * (0.65 + 0.35 * Math.sin(nowTime * 0.025 + i))
+            : p.alpha;
+
+          if (p.trail.length > 1) {
+            ctx.globalAlpha = drawAlpha * 0.45;
+            ctx.strokeStyle = p.color;
+            ctx.lineWidth = Math.max(0.8, p.size * 0.6);
+            ctx.beginPath();
+            for (let t = 0; t < p.trail.length; t++) {
+              const tp = p.trail[t];
+              if (t === 0) ctx.moveTo(tp.x, tp.y);
+              else ctx.lineTo(tp.x, tp.y);
+            }
+            ctx.stroke();
+          }
+
+          ctx.globalAlpha = drawAlpha;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      /**
+       * ================================================================
+       * 6. SILUET KOTA KELAP-KELIP, PEPOHONAN & AIR SUNGAI TENANG
+       * ================================================================
+       */
+      function drawCityAndTrees() {
+        const nowTime = performance.now();
+
+        for (const b of cityBuildings) {
+          ctx.fillStyle = '#0e2024';
+          ctx.fillRect(b.x, horizonY - b.h + 24, b.w, b.h + (riverTopY - horizonY));
+
+          for (const win of b.windows) {
+            const twinkle = 0.52 + 0.48 * Math.sin(nowTime * win.speed + win.phase);
+            const alpha = Math.max(0.08, Math.min(0.95, win.baseAlpha * twinkle));
+            ctx.fillStyle = `rgba(255, 218, 128, ${alpha.toFixed(3)})`;
+            ctx.fillRect(b.x + win.rx, horizonY - b.h + 24 + win.ry, 2.2, 3);
+          }
+        }
+
+        ctx.fillStyle = '#0a181b';
+        for (const t of trees) {
+          ctx.beginPath();
+          ctx.arc(t.x, riverTopY - 22 - t.hOffset, t.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        const bankGrad = ctx.createLinearGradient(0, riverTopY - 26, 0, riverTopY);
+        bankGrad.addColorStop(0, '#0b1b1e');
+        bankGrad.addColorStop(1, '#071215');
+        ctx.fillStyle = bankGrad;
+        ctx.fillRect(0, riverTopY - 22, width, 24);
+      }
+
+      function drawCalmRiver() {
+        shimmerTime += 0.015;
+        const riverHeight = height - riverTopY;
+
+        const riverGrad = ctx.createLinearGradient(0, riverTopY, 0, height);
+        riverGrad.addColorStop(0, '#102e34');
+        riverGrad.addColorStop(0.45, '#174348');
+        riverGrad.addColorStop(1, '#091a1f');
+        ctx.fillStyle = riverGrad;
+        ctx.fillRect(0, riverTopY, width, riverHeight);
+
+        ctx.fillStyle = 'rgba(138, 202, 198, 0.05)';
+        for (let i = 0; i < 16; i++) {
+          const y = riverTopY + ((i / 16) * riverHeight);
+          const shift = Math.sin(shimmerTime + i * 0.9) * 26;
+          const bandW = 90 + (i % 4) * 55;
+          const bx = ((i * 173 + shift) % (width + 120)) - 60;
+          ctx.fillRect(bx, y, bandW, 1.5);
+        }
+
+        for (const g of activeGlows) {
+          const distFromHorizon = Math.max(0, riverTopY - g.y);
+          const reflectY = riverTopY + distFromHorizon * 0.42;
+          if (reflectY > height) continue;
+
+          const rGrad = ctx.createRadialGradient(g.x, reflectY, 4, g.x, reflectY, g.radius * 0.85);
+          rGrad.addColorStop(0, hexToRgba(g.color, g.alpha * 0.48));
+          rGrad.addColorStop(1, 'rgba(0,0,0,0)');
+
+          ctx.fillStyle = rGrad;
+          ctx.beginPath();
+          ctx.ellipse(g.x, reflectY, g.radius * 0.65, 22, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      /**
+       * ================================================================
+       * 7. DUA KARAKTER ANIME SALING BERPEGANGAN TANGAN
+       *    - Kiri: gadis berambut cokelat, gaun kuning lembut
+       *    - Kanan: pria berambut hitam, kemeja putih & celana abu-abu
+       * ================================================================
+       */
+      function drawCharacters() {
+        const centerX = width * 0.5;
+        const baseY = height;
+        const scale = Math.min(Math.max(width / 1100, 0.68), 1.05);
+
+        ctx.save();
+
+        const lx = centerX - 28 * scale;
+        const rx = centerX + 34 * scale;
+
+        // --- GADIS (KIRI): gaun kuning & rambut cokelat ---
+        // Rok/gaun kuning
+        ctx.fillStyle = '#e2be52';
+        ctx.beginPath();
+        ctx.moveTo(lx - 22 * scale, baseY);
+        ctx.lineTo(lx - 10 * scale, baseY - 68 * scale);
+        ctx.lineTo(lx + 11 * scale, baseY - 68 * scale);
+        ctx.lineTo(lx + 24 * scale, baseY);
+        ctx.closePath();
+        ctx.fill();
+
+        // Bagian atas gaun kuning
+        ctx.fillStyle = '#edd072';
+        ctx.beginPath();
+        ctx.moveTo(lx - 10 * scale, baseY - 68 * scale);
+        ctx.quadraticCurveTo(lx, baseY - 94 * scale, lx + 11 * scale, baseY - 68 * scale);
+        ctx.closePath();
+        ctx.fill();
+
+        // Rambut cokelat panjang di belakang
+        ctx.fillStyle = '#6b442a';
+        ctx.beginPath();
+        ctx.ellipse(lx, baseY - 100 * scale, 15.5 * scale, 19 * scale, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Kepala / siluet wajah gadis
+        ctx.fillStyle = '#cfa284';
+        ctx.beginPath();
+        ctx.arc(lx, baseY - 103 * scale, 11.5 * scale, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Poni & mahkota rambut cokelat
+        ctx.fillStyle = '#7d5033';
+        ctx.beginPath();
+        ctx.arc(lx, baseY - 106 * scale, 12 * scale, Math.PI * 0.92, Math.PI * 2.08);
+        ctx.fill();
+
+        // Lengan kanan gadis menjulur ke arah pria
+        ctx.strokeStyle = '#edd072';
+        ctx.lineWidth = 6 * scale;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(lx + 8 * scale, baseY - 82 * scale);
+        ctx.lineTo(centerX + 3 * scale, baseY - 65 * scale);
+        ctx.stroke();
+
+        // --- PRIA (KANAN): kemeja putih, celana abu-abu & rambut hitam ---
+        // Celana abu-abu (dua kaki)
+        ctx.fillStyle = '#5c666e';
+        ctx.fillRect(rx - 13 * scale, baseY - 52 * scale, 11 * scale, 52 * scale);
+        ctx.fillRect(rx + 2 * scale, baseY - 52 * scale, 11 * scale, 52 * scale);
+
+        // Kemeja kantor putih
+        ctx.fillStyle = '#e7eef0';
+        ctx.beginPath();
+        ctx.moveTo(rx - 15 * scale, baseY - 52 * scale);
+        ctx.lineTo(rx - 17 * scale, baseY - 103 * scale);
+        ctx.quadraticCurveTo(rx, baseY - 112 * scale, rx + 17 * scale, baseY - 103 * scale);
+        ctx.lineTo(rx + 15 * scale, baseY - 52 * scale);
+        ctx.closePath();
+        ctx.fill();
+
+        // Lengan kiri pria menjulur ke arah gadis
+        ctx.strokeStyle = '#e7eef0';
+        ctx.lineWidth = 7 * scale;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(rx - 13 * scale, baseY - 96 * scale);
+        ctx.lineTo(centerX + 4 * scale, baseY - 66 * scale);
+        ctx.stroke();
+
+        // Kepala & rambut hitam pria
+        ctx.fillStyle = '#c49b7e';
+        ctx.beginPath();
+        ctx.arc(rx, baseY - 122 * scale, 12 * scale, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#182327';
+        ctx.beginPath();
+        ctx.arc(rx, baseY - 125 * scale, 12.8 * scale, Math.PI * 0.9, Math.PI * 2.1);
+        ctx.fill();
+
+        // --- TANGAN SALING BERPEGANGAN ---
+        ctx.fillStyle = '#d3a78a';
+        ctx.beginPath();
+        ctx.arc(centerX + 3.5 * scale, baseY - 65.5 * scale, 4.8 * scale, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      /**
+       * ================================================================
+       * 8. LOOP RENDER UTAMA
+       * ================================================================
+       */
+      function render() {
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, riverTopY);
+        skyGrad.addColorStop(0, '#0b1d22');
+        skyGrad.addColorStop(0.55, '#122d33');
+        skyGrad.addColorStop(1, '#1c4449');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, width, riverTopY);
+
+        for (const s of stars) {
+          ctx.fillStyle = `rgba(216, 236, 232, ${s.alpha})`;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        updateAndDrawClouds();
+        updateAndDrawFireworks();
+        drawCityAndTrees();
+        drawCalmRiver();
+        drawCharacters();
+
+        requestAnimationFrame(render);
+      }
+
+      canvas.addEventListener('click', (e) => {
+        if (!isShowActive) return;
+        if (e.clientY < riverTopY) {
+          launchFirework(e.clientX, Math.min(e.clientY, horizonY - 40));
+        }
+      });
+
+      /**
+       * ================================================================
+       * 9. LOGIKA TEKS UCAPAN BERTAHAP & TOMBOL WHATSAPP
+       * ================================================================
+       */
+      function updateWhatsAppLink() {
+        const sub = (inputSubtitle.value || '').trim();
+        const msg = (inputMessage.value || '').replace(/\\n/g, '\n').trim();
+        const combined = [sub, msg].filter(Boolean).join('\n');
+        const text = combined
+          ? `${combined}\n\nHappy New Year!`
+          : 'Happy New Year!';
+        whatsappReplyBtn.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
+      }
+
+      function renderMessageLines(text) {
+        const raw = (text || ' ').replace(/\\n/g, '\n');
+        const lines = raw.split('\n').map((l) => l.trim()).filter((l) => l.length > 0);
+        const finalLines = lines.length > 0 ? lines : [' '];
+
+        displayMessage.innerHTML = '';
+        finalLines.forEach((line) => {
+          const span = document.createElement('span');
+          span.className = 'msg-line block opacity-0 translate-y-2 fade-line';
+          span.textContent = line;
+          displayMessage.appendChild(span);
+        });
+        updateWhatsAppLink();
+      }
+
+      function hideMessageInstant() {
+        messageTimers.forEach((t) => clearTimeout(t));
+        messageTimers = [];
+        displaySubtitle.style.opacity = '0';
+        displaySubtitle.style.transform = 'translateY(8px)';
+        displayMessage.querySelectorAll('.msg-line').forEach((span) => {
+          span.style.opacity = '0';
+          span.style.transform = 'translateY(8px)';
+        });
+        whatsappReplyBtn.style.opacity = '0';
+        whatsappReplyBtn.style.transform = 'translateY(8px)';
+        whatsappReplyBtn.style.visibility = 'hidden';
+      }
+
+      function revealMessageStaggered() {
+        hideMessageInstant();
+        renderMessageLines(inputMessage.value);
+
+        // 1. Subjudul muncul perlahan lebih dulu
+        messageTimers.push(setTimeout(() => {
+          if (!isShowActive) return;
+          displaySubtitle.style.opacity = '1';
+          displaySubtitle.style.transform = 'translateY(0)';
+        }, 700));
+
+        // 2. Kalimat utama muncul per baris satu per satu
+        const lineSpans = displayMessage.querySelectorAll('.msg-line');
+        lineSpans.forEach((span, index) => {
+          messageTimers.push(setTimeout(() => {
+            if (!isShowActive) return;
+            span.style.opacity = '1';
+            span.style.transform = 'translateY(0)';
+          }, 2100 + index * 1300));
+        });
+
+        // 3. Tombol WhatsApp muncul setelah kalimat utama selesai tampil
+        const whatsappDelay = 2100 + lineSpans.length * 1300 + 1200;
+        messageTimers.push(setTimeout(() => {
+          if (!isShowActive) return;
+          updateWhatsAppLink();
+          whatsappReplyBtn.style.visibility = 'visible';
+          whatsappReplyBtn.style.opacity = '1';
+          whatsappReplyBtn.style.transform = 'translateY(0)';
+        }, whatsappDelay));
+      }
+
+      /**
+       * ================================================================
+       * 10. AUDIO ENGINE (Bawaan web.mp3 + Upload Manual + Fallback Chime)
+       * ================================================================
+       */
+      const DEFAULT_AUDIO_SRC = 'web.mp3';
+      let uploadedAudioUrl = null;
+      let audioCtx = null;
+      let chimeInterval = null;
+      let hasCustomAudio = true;
+      let isAudioPlaying = false;
+      const MELODY_NOTES = [261.63, 329.63, 392.00, 493.88, 392.00, 329.63, 293.66, 349.23];
+      let melodyStep = 0;
+
+      function updateAudioIcons() {
+        if (isAudioPlaying) {
+          iconSoundOn.classList.remove('hidden');
+          iconSoundOff.classList.add('hidden');
+        } else {
+          iconSoundOn.classList.add('hidden');
+          iconSoundOff.classList.remove('hidden');
+        }
+      }
+
+      function playSoftChime() {
+        try {
+          if (!audioCtx || audioCtx.state !== 'running') return;
+          const now = audioCtx.currentTime;
+          const freq = MELODY_NOTES[melodyStep % MELODY_NOTES.length];
+          melodyStep++;
+
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+
+          const vol = Math.max(parseFloat(volumeSlider.value) * 0.14, 0.0002);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(vol, now + 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.6);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 2.7);
+        } catch (err) {
+          // Abaikan error audio agar animasi tetap lancar
+        }
+      }
+
+      function startFallbackChime() {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        if (!chimeInterval) {
+          playSoftChime();
+          chimeInterval = setInterval(playSoftChime, 2200);
+        }
+      }
+
+      function stopChime() {
+        if (chimeInterval) {
+          clearInterval(chimeInterval);
+          chimeInterval = null;
+        }
+      }
+
+      function startAudio() {
+        try {
+          if (hasCustomAudio) {
+            const targetSrc = uploadedAudioUrl || DEFAULT_AUDIO_SRC;
+            if (customAudio.getAttribute('src') !== targetSrc) {
+              customAudio.setAttribute('src', targetSrc);
+              customAudio.load();
+            }
+            customAudio.volume = parseFloat(volumeSlider.value);
+            stopChime();
+            const playPromise = customAudio.play();
+            if (playPromise !== undefined) {
+              playPromise
+                .then(() => {
+                  isAudioPlaying = true;
+                  updateAudioIcons();
+                })
+                .catch(() => {
+                  startFallbackChime();
+                  isAudioPlaying = true;
+                  updateAudioIcons();
+                });
+            }
+          } else {
+            startFallbackChime();
+            isAudioPlaying = true;
+          }
+        } catch (err) {
+          isAudioPlaying = false;
+        }
+        updateAudioIcons();
+      }
+
+      function pauseAudio() {
+        try {
+          customAudio.pause();
+          stopChime();
+        } catch (err) {
+          // Abaikan error audio
+        }
+        isAudioPlaying = false;
+        updateAudioIcons();
+      }
+
+      /**
+       * ================================================================
+       * 11. COUNTDOWN & TRANSISI KE ADEGAN UTAMA
+       * ================================================================
+       */
+      function getNextNewYearTarget() {
+        const now = new Date();
+        const targetYear = now.getFullYear() + 1;
+        return {
+          year: targetYear,
+          date: new Date(targetYear, 0, 1, 0, 0, 0, 0)
+        };
+      }
+
+      const newYearTarget = getNextNewYearTarget();
+      targetYearLabel.textContent = `Menuju 1 Januari ${newYearTarget.year} · 00:00`;
+
+      function pad(n) {
+        return String(n).padStart(2, '0');
+      }
+
+      function unlockExperience() {
+        isUnlocked = true;
+        enterBtn.classList.remove('hidden');
+        lockNote.textContent = 'Selamat Tahun Baru. Tekan Masuk untuk memulai.';
+        previewUnlockBtn.classList.add('hidden');
+      }
+
+      function updateCountdown() {
+        const now = new Date();
+        const diff = newYearTarget.date.getTime() - now.getTime();
+
+        if (diff <= 0) {
+          cdDays.textContent = '00';
+          cdHours.textContent = '00';
+          cdMinutes.textContent = '00';
+          cdSeconds.textContent = '00';
+          unlockExperience();
+          return;
+        }
+
+        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+        const minutes = Math.floor((diff / (1000 * 60)) % 60);
+        const seconds = Math.floor((diff / 1000) % 60);
+
+        cdDays.textContent = pad(days);
+        cdHours.textContent = pad(hours);
+        cdMinutes.textContent = pad(minutes);
+        cdSeconds.textContent = pad(seconds);
+      }
+
+      function startFestivalShow() {
+        clearAllPendingTimeouts();
+        isShowActive = true;
+        messageShown = false;
+        grandShellLaunched = false;
+        festivalWaveStarted = false;
+        salvoCooldown = 0;
+
+        rockets.length = 0;
+        particles.length = 0;
+        activeGlows.length = 0;
+
+        hideMessageInstant();
+
+        countdownScreen.style.opacity = '0';
+        countdownScreen.style.pointerEvents = 'none';
+        countdownScreen.style.visibility = 'hidden';
+
+        topControls.style.opacity = '1';
+        topControls.style.pointerEvents = 'auto';
+
+        startAudio();
+
+        scheduleTimeout(() => {
+          if (isShowActive && !grandShellLaunched) {
+            grandShellLaunched = true;
+            launchFirework(width * 0.5, height * 0.22, 'chrysanthemum', true);
+          }
+        }, 450);
+      }
+
+      /**
+       * ================================================================
+       * 12. EVENT LISTENERS (TOMBOL & PENGATURAN)
+       * ================================================================
+       */
+      previewUnlockBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        startFestivalShow();
+      });
+
+      enterBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        startFestivalShow();
+      });
+
+      audioToggleBtn.addEventListener('click', () => {
+        if (isAudioPlaying) pauseAudio();
+        else startAudio();
+      });
+
+      settingsBtn.addEventListener('click', () => {
+        settingsPanel.classList.toggle('hidden');
+      });
+
+      closeSettingsBtn.addEventListener('click', () => {
+        settingsPanel.classList.add('hidden');
+      });
+
+      inputSubtitle.addEventListener('input', (e) => {
+        displaySubtitle.textContent = e.target.value || ' ';
+        updateWhatsAppLink();
+      });
+
+      inputMessage.addEventListener('input', (e) => {
+        renderMessageLines(e.target.value);
+        if (messageShown) {
+          displayMessage.querySelectorAll('.msg-line').forEach((span) => {
+            span.style.opacity = '1';
+            span.style.transform = 'translateY(0)';
+          });
+        }
+      });
+
+      audioFileInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        if (uploadedAudioUrl) URL.revokeObjectURL(uploadedAudioUrl);
+        uploadedAudioUrl = URL.createObjectURL(file);
+        hasCustomAudio = true;
+        audioStatusText.textContent = `Dipilih: ${file.name}`;
+        resetAudioBtn.classList.remove('hidden');
+        if (isShowActive) startAudio();
+      });
+
+      resetAudioBtn.addEventListener('click', () => {
+        if (uploadedAudioUrl) {
+          URL.revokeObjectURL(uploadedAudioUrl);
+          uploadedAudioUrl = null;
+        }
+        audioFileInput.value = '';
+        hasCustomAudio = true;
+        audioStatusText.textContent = 'Menggunakan lagu bawaan: web.mp3';
+        resetAudioBtn.classList.add('hidden');
+        if (isShowActive) startAudio();
+      });
+
+      volumeSlider.addEventListener('input', (e) => {
+        customAudio.volume = parseFloat(e.target.value);
+      });
+
+      bgFileInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        customBgOverlay.src = URL.createObjectURL(file);
+        customBgOverlay.classList.remove('hidden');
+        clearBgBtn.classList.remove('hidden');
+      });
+
+      clearBgBtn.addEventListener('click', () => {
+        customBgOverlay.src = '';
+        customBgOverlay.classList.add('hidden');
+        clearBgBtn.classList.add('hidden');
+        bgFileInput.value = '';
+      });
+
+      resetCountdownBtn.addEventListener('click', () => {
+        clearAllPendingTimeouts();
+        isShowActive = false;
+        messageShown = false;
+        grandShellLaunched = false;
+        festivalWaveStarted = false;
+        rockets.length = 0;
+        particles.length = 0;
+        activeGlows.length = 0;
+
+        hideMessageInstant();
+        pauseAudio();
+
+        topControls.style.opacity = '0';
+        topControls.style.pointerEvents = 'none';
+        settingsPanel.classList.add('hidden');
+
+        countdownScreen.style.visibility = 'visible';
+        countdownScreen.style.opacity = '1';
+        countdownScreen.style.pointerEvents = 'auto';
+      });
+
+      /**
+       * ================================================================
+       * 13. INISIALISASI AWAL
+       * ================================================================
+       */
+      resize();
+      renderMessageLines(inputMessage.value);
+      updateCountdown();
+      setInterval(updateCountdown, 1000);
+      render();
+    });
+  </script>
+</body>
+</html>
